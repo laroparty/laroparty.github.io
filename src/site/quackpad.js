@@ -1,6 +1,6 @@
 // Who's the Quack? on the phone: your secret role, the campus around you and nothing further, the little jobs, the map and the vote.
 // Someone who plays alone on the big screen gets the same thing there. The phone moves its own student, so walking never waits for the network.
-(globalThis.MV ||= {}).quackpad = 6;
+(globalThis.MV ||= {}).quackpad = 7;
 const QuackPad = ({ root, fx, calm, hack, buzz, tilt = true, big = false, out }) => {
   const Q = Ward, TAU = Math.PI * 2, INK = '#1d1a16', SUN = '#ffc917', hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, num = v => Number.isFinite(v) ? v : 0;
   const mix = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, now = () => performance.now(), arr = v => Array.isArray(v) ? v : [];
@@ -126,7 +126,7 @@ const QuackPad = ({ root, fx, calm, hack, buzz, tilt = true, big = false, out })
   };
   const big1 = (c, t, x, y, s, f = INK) => { c.font = `${s}px "Lilita One",Figtree,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = f; c.fillText(t, x, y); }, meter = (c, v) => { Q.box(c, 60, 372, 280, 16, 8, '#fff', 4); c.fillStyle = '#2fb457'; c.beginPath(); c.roundRect(60, 372, 280 * clamp(v, .03, 1), 16, 8); c.fill(); };
   // Leaning the phone: iPhones ask for permission, and only from a tap
-  let lean = null, leanAt = 0, heard = false; const listen = () => { if (heard) return; heard = true; addEventListener('deviceorientation', e => { if (e.gamma === null) return; const a = screen.orientation?.angle ?? window.orientation ?? 0; const v = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : e.gamma; lean = clamp(num(v) / 24, -1, 1); leanAt = now(); }); }, tiltNow = () => now() - leanAt < 400 ? lean : null, askTilt = () => { const D = self.DeviceOrientationEvent; if (!tilt || !D || heard) return; if (D.requestPermission) D.requestPermission().then(r => r === 'granted' && listen()).catch(() => {}); else listen(); };
+  let lean = null, leanAt = 0, heard = false; const listen = () => { if (heard) return; heard = true; addEventListener('deviceorientation', e => { if (e.gamma === null) return; const a = document.documentElement.classList.contains('lies') ? 90 : window.orientation ?? screen.orientation?.angle ?? 0; const v = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : e.gamma; lean = clamp(num(v) / 24, -1, 1); leanAt = now(); }); }, tiltNow = () => now() - leanAt < 400 ? lean : null, askTilt = () => { const D = self.DeviceOrientationEvent; if (!tilt || !D || heard) return; if (D.requestPermission) D.requestPermission().then(r => r === 'granted' && listen()).catch(() => {}); else listen(); };
   function open(k, job) {
     const J = JOB[k]; if (!J) return; if (k === 'tray') askTilt(); game = { k, job, n: 0, t: 0, pr: 0, fx, ok() { this.n++; fx('pick'); buzz(20); if (this.n >= J.need && !this.end) { this.end = this.t + .001; fx('qdone'); } } }; J.init(game); pt.textContent = J.n; pp.textContent = J.p; pop.hidden = false; stick = null; fx('pop'); size(true);
   }
@@ -136,7 +136,7 @@ const QuackPad = ({ root, fx, calm, hack, buzz, tilt = true, big = false, out })
     if (g.end) { const u = Math.min(1, (g.t - g.end) * 5); c.fillStyle = '#0f2f2a99'; c.fillRect(0, 0, 400, 400); c.save(); c.translate(200, 200); c.scale(u, u); Q.oval(c, 0, 0, 96, 96, '#2fb457', 8); Q.line(c, [[-44, 2], [-12, 36], [46, -34]], '#fff', 22); c.restore(); if (g.t - g.end > .6) { const k = g.k, job = g.job; close(); if (!job) act('fix'); else if (!fake()) { waitDone.set(k, { t: 0, n: 0 }); rounds(); } else { say('Good acting. Nobody suspects a thing.', 2.2); fakeDone(k); } } }
   }
   const fakeDone = k => { waitDone.set(k, { t: 1e12, n: 0 }); rounds(); };
-  { let dn = false; const at = e => { const r = pcv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * 400]; };
+  { let dn = false; const at = e => { const [x, y] = self.XY(e, pcv); return [x / pcv.clientWidth * 400, y / pcv.clientHeight * 400]; };
     pcv.onpointerdown = e => { e.preventDefault(); if (!game || game.end) return; if (hack() && game.t > .1) { game.end = game.t; fx('qdone'); return; } dn = true; try { pcv.setPointerCapture(e.pointerId); } catch {} JOB[game.k].down?.(game, ...at(e)); }; pcv.onpointermove = e => { if (game && !game.end) JOB[game.k].move?.(game, ...at(e), dn); }; pcv.onpointerup = pcv.onpointercancel = () => { dn = false; if (game && !game.end) JOB[game.k].up?.(game); }; }
   // Tell the big screen a job is done, again if a message got lost
   function report(t) { if (t - actAt < 400) return; for (const [k, w] of waitDone) { if (mine().some(j => j[0] === k && j[1]) || !mine().some(j => j[0] === k)) { waitDone.delete(k); continue; } if (t > w.t && X?.h === 'roam') { if (w.n++ > 6) { waitDone.delete(k); rounds(); continue; } w.t = t + 900; act('done:' + k); return; } } }

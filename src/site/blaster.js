@@ -1,6 +1,6 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-(globalThis.MV ||= {}).blaster = 11;
+(globalThis.MV ||= {}).blaster = 12;
 const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const list = (k, d, lo, hi) => { try { const v = JSON.parse(get(k)); return Array.isArray(v) && v.length === d.length && v.every((n, i) => Number.isFinite(n) && n >= lo[i] && n <= hi[i]) ? v : d; } catch { return d; } };
@@ -22,7 +22,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   root.innerHTML = '<div class="mag"><canvas class="am"></canvas></div><div class="bar"><button data-b="centre">Recentre</button><button data-b="load">Reload</button><button data-b="setup">Setup</button></div><div class="trg" role="button" aria-label="Fire">Fire</div><div class="set" hidden></div>';
   const mag = root.querySelector('.mag'), cv = root.querySelector('.am'), barEl = root.querySelector('.bar'), panel = root.querySelector('.set'), recentre = root.querySelector('[data-b=centre]'), trg = root.querySelector('.trg');
   // Which way the barrel (the phone's top edge) lies on the screen: 0 up, 1 left, 2 right
-  const lie = () => { if (innerWidth <= innerHeight) return 0; const a = (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation || 90); return a === 270 || a === -90 ? 2 : 1; };
+  const lie = () => { if (innerWidth <= innerHeight) return 0; const a = typeof window.orientation === 'number' ? window.orientation : screen.orientation?.angle || 90; return a === 270 || a === -90 ? 2 : 1; };
   const turn = () => { const l = lie(); root.classList.toggle('side', l > 0); root.classList.toggle('flip', l === 2); }; addEventListener('resize', turn); turn();
 
   /* ---------- where is the screen? ---------- */

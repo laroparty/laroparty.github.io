@@ -3,11 +3,11 @@
 // Everyone keeps one small "presence" object; the game reads all of them through peers()/onPeers().
 // There are two lanes. The sure lane: everything arrives, in order. The quick lane: only the newest counts, so on poor Wi-Fi
 // a lost message never holds up the ones behind it. Anything that moves takes the quick lane, and the sure one once it rests.
-(globalThis.MV ||= {}).net = 7;
+(globalThis.MV ||= {}).net = 8;
 const Net = (() => {
   const PREFIX = 'couch-arcade-v1-', STALE = 6000, MAX = 14, now = () => performance.now();
   let peer = null, mode = null, code = '', id = 'me', mine = {}, up = false, tries = 0;
-  let timer = 0, lastSend = 0, sendT = 0, everJoined = false, run = 0, view = null;
+  let timer = 0, lastSend = 0, sendT = 0, everJoined = false, run = 0, view = null, hidT = 0, trying = null, lostT = 0;
   const conns = new Map(), peerFns = [], filmFns = [], upFns = [], aimFns = [], quickFns = [], seqs = [0, 0, 0, 0, 0, 0, 0, 0];
   let note = () => {}, onNewCode = () => {};
 
@@ -92,7 +92,10 @@ const Net = (() => {
   function wire(link, key) {
     const c = { link, key, data: null, seen: now(), said: 0 };
     link.on('open', () => {
-      if (mode === 'host' && conns.size >= MAX || mode === 'join' && conns.get(key)?.link.open) return link.close(); // full, or a second try that came through late
+      const o = conns.get(key); if (trying?.link === link) trying = null;
+      // Full, or a second try that came through late. The first line stays: it must not be forgotten for one that is about to close
+      if (mode === 'host' && !o && conns.size >= MAX || o && o !== c && o.link.open && (mode === 'join' || now() - o.seen < 3000)) return link.close();
+      if (o && o !== c) { conns.delete(key); try { o.link.close(); } catch {} }
       c.seen = now(); conns.set(key, c); full(c); lane(c);
       if (mode === 'join') { everJoined = true; setUp(true); }
     });
@@ -110,18 +113,29 @@ const Net = (() => {
       if (mode === 'host' && m.d.pid) for (const o of [...conns.values()]) if (o !== c && o.data && o.data.pid === m.d.pid) drop(o);
       tell(); if (fresh) queue(); // now it is known who this is, so it can get its own view
     });
-    link.on('close', () => drop(c));
-    link.on('error', () => drop(c));
+    const end = () => { if (trying?.link === link) missed(); drop(c); }; link.on('close', end); link.on('error', end);
     return c;
   }
 
+  // One try at a time: on mobile data a line can take longer than the three seconds after which the next try used to get in its way
   function dial() {
-    if (mode !== 'join' || !peer || !peer.open || conns.size) return;
-    const t = PREFIX + code;
-    wire(peer.connect(t, { serialization: 'json', reliable: true }), t);
+    if (mode !== 'join' || !peer || !peer.open || conns.size || trying) return;
+    const t = PREFIX + code, link = peer.connect(t, { serialization: 'json', reliable: true }); if (!link) return; trying = { link, t: now() };
+    wire(link, t);
   }
+  // A try that came to nothing. Did the other side answer? Then there is no way from one network to the other. If not, it is asleep, or this phone's own line to the service is dead
+  function missed() {
+    const q = trying; trying = null; if (!q) return; const heard = !!q.link.peerConnection?.remoteDescription; try { q.link.close(); } catch {} beat.t = now() - 2000;
+    if (!q.none && mode === 'join') { note(heard ? 'blocked' : 'asleep'); if (!heard) renew(); }
+  }
+  // A new line to the connection service under the same name. Games that are running don't notice
+  function renew() { if (!peer || peer.destroyed) return; try { if (!peer.disconnected) { if (!peer.open) return; peer.disconnect(); } peer.reconnect(); } catch {} }
 
-  const opts = () => ({ debug: 0, ...(self.PEER_OPTS || {}) }), need = async () => { if (!self.Peer && self.getPeer) await self.getPeer(); };
+  // How two devices find a way to each other. The two relays are PeerJS's own, and reported gone by many; they stay in case they come back. A relay of our own can be added as self.RELAY = [{ urls, username, credential }]
+  const ICE = () => ({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }, ...(self.RELAY || [])] });
+  // The service knows this tab by its token, so after a reload it gets its own code back at once
+  const token = () => { try { let t = sessionStorage.getItem('ca-tok'); if (!t) sessionStorage.setItem('ca-tok', t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)); return { token: t }; } catch { return {}; } };
+  const opts = () => ({ debug: 0, config: ICE(), ...(mode === 'host' ? token() : {}), ...(self.PEER_OPTS || {}) }), need = async () => { if (!self.Peer && self.getPeer) await self.getPeer(); };
   // While a player is still typing their name, the phone already gets its line to the connection service
   let spare = null;
   async function warm() {
@@ -131,21 +145,24 @@ const Net = (() => {
   async function open() {
     const r = ++run, live = () => r === run, again = ms => setTimeout(() => { if (live()) open(); }, ms);
     if (peer) { try { peer.destroy(); } catch {} }
-    conns.clear();
+    conns.clear(); trying = null; let had = false;
     try { await need(); } catch { if (live()) { note('offline'); again(3000); } return; } if (!live()) return;
     const old = spare; spare = null; if (mode === 'host') { try { old?.destroy(); } catch {} } peer = mode === 'host' ? new Peer(PREFIX + code, opts()) : old && !old.destroyed ? old : new Peer(opts());
-    const ready = v => { if (!live()) return; id = v; tries = 0; if (mode === 'host') { setUp(true); tell(); } else dial(); }; peer.on('open', ready); if (peer.open) ready(peer.id);
+    const ready = v => { if (!live()) return; id = v; tries = 0; if (had) note('ok'); had = true; if (mode === 'host') { setUp(true); tell(); } else dial(); }; peer.on('open', ready); if (peer.open) ready(peer.id);
     peer.on('connection', l => { if (live() && mode === 'host') wire(l, l.peer); });
     peer.on('disconnected', () => { if (live() && !peer.destroyed) setTimeout(() => { if (live() && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1500); });
     peer.on('error', e => {
       if (!live()) return;
+      if (e.type === 'peer-unavailable') {
+        if (trying) { trying.none = 1; missed(); } if (everJoined) return;                    // the screen went away: the timer below keeps trying
+        // Perhaps the first phone is only away for a moment, to send the link. So this goes on for a while
+        lostT ||= now(); if (now() - lostT < 120000) return note('missing'); note('gone'); return stop();
+      }
+      // The line to the service broke, but it had been there. It is made anew from 'disconnected'; the games go on, they don't need it
+      if (had && !peer.destroyed && e.type !== 'browser-incompatible') { if (!conns.size && e.type !== 'webrtc') note('offline'); return; }
       if (e.type === 'unavailable-id') {           // our own code from before a reload is freed after a moment
         if (++tries < 4) return again(1500);
         tries = 0; code = onNewCode(); return again(0);
-      }
-      if (e.type === 'peer-unavailable') {
-        if (everJoined) return;                    // the screen went away: the timer below keeps trying
-        note('missing'); return stop();
       }
       if (e.type === 'browser-incompatible') return note('unsupported');
       if (mode === 'host' ? !up : !conns.size) note('offline');
@@ -154,15 +171,19 @@ const Net = (() => {
   }
 
   function beat() {
-    const n = now(), slept = n - (beat.at || n) > 2500; beat.at = n;
-    for (const c of [...conns.values()]) { if (slept) c.seen = Math.max(c.seen, n - STALE + 2600); /* this phone itself was busy: what came meanwhile is still waiting to be read */ if (n - c.seen > (mode === 'host' && c.data?.fw && !c.data.fr ? 20000 : STALE)) drop(c); /* busy building a 3D world: a little longer */ else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
-    if (mode === 'join' && !conns.size && peer && peer.open && n - (beat.t || 0) > 3000) { beat.t = n; dial(); }
+    const n = now(), slept = n - (beat.at || n) > 2500; beat.at = n; if (slept && trying) trying.t += 2000; if (trying && n - trying.t > 11000) missed();
+    // Neither open nor closed for long: that line to the service hangs
+    if (!peer || peer.open || peer.destroyed || peer.disconnected) beat.h = n; else if (n - beat.h > 8000) { beat.h = n; try { peer.disconnect(); } catch {} renew(); }
+    for (const c of [...conns.values()]) { if (slept) c.seen = Math.max(c.seen, n - STALE + 2600); /* this phone itself was busy: what came meanwhile is still waiting to be read */ if (n - c.seen > (mode === 'host' && c.data?.fw && !c.data.fr ? 20000 : /^(connected|completed)$/.test(c.link.peerConnection?.iceConnectionState) ? mode === 'host' ? 10000 : 15000 : STALE)) drop(c); /* busy building a 3D world, or a busy device on a line that is fine: a little longer */ else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
+    if (mode === 'join' && !conns.size && peer && peer.open && n - (beat.t || 0) > 3000) { beat.t = n; dial(); } else if (peer?.disconnected && !peer.destroyed && n - (beat.r || 0) > 4000) { beat.r = n; renew(); }
   }
-  function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; beat.t = beat.at = now(); open(); timer = setInterval(beat, 1000); }
-  function stop() { run++; clearInterval(timer); mode = null; for (const c of conns.values()) { try { c.link.close(); } catch {} } conns.clear(); if (peer) { try { peer.destroy(); } catch {} } peer = null; id = 'me'; setUp(false); tell(); }
+  function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; lostT = 0; beat.t = beat.at = beat.h = now(); open(); timer = setInterval(beat, 1000); }
+  function stop() { run++; clearInterval(timer); mode = null; trying = null; for (const c of conns.values()) { try { c.link.close(); } catch {} } conns.clear(); if (peer) { try { peer.destroy(); } catch {} } peer = null; id = 'me'; setUp(false); tell(); }
   // A phone that was locked, or lost its Wi-Fi for a moment, checks at once whether the link is still alive instead of waiting to find out
-  function back() {
-    if (mode !== 'join' || !peer || document.hidden) return; if (peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch {} }
+  function back(e) {
+    if (document.hidden) { hidT = now(); return; } if (!mode || !peer) return; const gone = hidT ? now() - hidT : 0; hidT = 0;
+    // While a phone is in another app (to send the link, say), its line to the service dies without a word
+    if (peer.disconnected || gone > 5000 || e?.type === 'online') renew(); if (mode !== 'join') return;
     const c = first(), t = now(); if (!c) { beat.t = Math.min(beat.t || 0, t - 2600); return; } if (t - c.seen < 1500) return; c.seen = Math.max(c.seen, t - STALE + 2600); sendTo(c, { b: 1 }); ping(c, t, 0);
   }
 

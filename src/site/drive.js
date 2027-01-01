@@ -1,6 +1,6 @@
 // Open road, part 1: everything a driver touches. Tilt sensor, calibration, pedals, settings.
 // Used on the phone when it steers the big screen, and by the 3D game itself when played on one device.
-(globalThis.MV ||= {}).drive = 8;
+(globalThis.MV ||= {}).drive = 9;
 const Drive = (() => {
   const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const DEF = { steer: 'tilt', sens: 1, dead: 2, smooth: 35, auto: false, assist: true, view: 'cockpit', units: 'kmh', time: 'auto', traffic: 'normal', shake: true, quality: 'auto', vol: 80 };
@@ -36,7 +36,7 @@ const Drive = (() => {
     tilt.up = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)]; tilt.t = performance.now();
     tilt.hist.push([tilt.t, raw()]); while (tilt.hist.length > 90 || tilt.hist[0][0] < tilt.t - 900) tilt.hist.shift();
   }
-  const screenAngle = () => ((screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation || 0) + (tilt.rotated ? 90 : 0)) / D;
+  const screenAngle = () => ((typeof window.orientation === 'number' ? window.orientation : screen.orientation?.angle || 0) + (tilt.rotated ? 90 : 0)) / D;
   // Degrees turned like a steering wheel; right is positive.
   function raw() {
     if (!tilt.up) return 0; const a = screenAngle(), [x, y, z] = tilt.up;
