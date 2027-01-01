@@ -1,6 +1,6 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-(globalThis.MV ||= {}).blaster = 12;
+(globalThis.MV ||= {}).blaster = 13;
 const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const list = (k, d, lo, hi) => { try { const v = JSON.parse(get(k)); return Array.isArray(v) && v.length === d.length && v.every((n, i) => Number.isFinite(n) && n >= lo[i] && n <= hi[i]) ? v : d; } catch { return d; } };
@@ -58,7 +58,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   }
   function aimNow(o) {
     if (mode !== 'motion' || page !== 'play' && page !== 'test') return;
-    if (page === 'play') { const d = o.p - C.p < low - (duck ? 7 : 13) ? 1 : 0; if (d !== duck) { duck = d; out.duck(duck); } if (duck) return; }
+    if (page === 'play' && !gm.blade) { const d = o.p - C.p < low - (duck ? 7 : 13) ? 1 : 0; if (d !== duck) { duck = d; out.duck(duck); } if (duck) return; }
     // Pointing far past the left or right edge pulls the middle along, which quietly undoes drift
     const see = (y, p) => at(M, uv(y, p, C)); let q = see(o.y, o.p); for (let i = 0; i < 60 && Math.abs(q[0]) > 1.7 && page === 'play'; i++) { C.y = wrap(C.y + Math.sign(q[0]) * .5); q = see(o.y, o.p); }
     // For the big screen: when, where, how fast that changes a second, and how fast the speed itself changes
@@ -90,16 +90,16 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
     page = p; const play = p === 'play'; mag.hidden = barEl.hidden = trg.hidden = !play; barEl.classList.toggle('two', mode !== 'motion'); panel.hidden = play; recentre.hidden = mode !== 'motion';
     root.classList.toggle('cal', /^(still|spot|test)$/.test(p)); cal = p === 'still' ? [1, 0, 0] : p === 'spot' ? [2, P.length, 0] : p === 'test' ? [3, shots.length, 0] : p === 'score' ? [4, 0, hits] : [0, 0, 0];
     if (play) ready = 1; state(); if (play) { if (mode === 'touch') send(ax, ay, 1); spin(); return; } if (duck) { duck = 0; out.duck(0); } out.fire(0, 1);
-    panel.innerHTML = p === 'start' ? `${HOLD}<h2>Your phone is the blaster</h2><p>Point its top edge at the big screen. Hold it flat like a TV remote, or sideways like a toy blaster.</p>${self.NO_TILT ? '' : b('motion', 'Turn on aiming', 1)}${b('touch', self.NO_TILT ? 'Start, aim with touch' : 'Aim with touch instead', self.NO_TILT)}`
+    panel.innerHTML = p === 'start' ? `${HOLD}<h2>Your phone is the ${gm.blade ? 'sword' : 'blaster'}</h2><p>${gm.blade ? 'Point its top edge at the big screen, and that is where your sword goes. Hold it tight.' : 'Point its top edge at the big screen. Hold it flat like a TV remote, or sideways like a toy blaster.'}</p>${self.NO_TILT ? '' : b('motion', 'Turn on aiming', 1)}${b('touch', self.NO_TILT ? 'Start, aim with touch' : 'Aim with touch instead', self.NO_TILT)}`
       : p === 'wait' ? '<h2>One moment…</h2><p>If your phone asks about motion, choose Allow.</p>'
-      : p === 'choose' ? `<h2>Calibrate your aim</h2><p>Sit where you’ll play. It takes about 20 seconds and makes your shots land where you point.</p>${b('still', 'Start calibration', 1)}${b('centre', 'Same seat as last time')}`
+      : p === 'choose' ? `<h2>Calibrate your aim</h2><p>Sit where you’ll play. It takes about 20 seconds and makes your ${gm.blade ? 'sword go' : 'shots land'} where you point.</p>${b('still', 'Start calibration', 1)}${b('centre', 'Same seat as last time')}`
       : p === 'still' ? `<div class="tap">${HOLD}<h2>Point at the big screen and keep still</h2><p>Hold it the way you’ll play.</p><div class="fill"><i></i></div></div>`
       : p === 'spot' ? `<div class="tap" data-b="taps">${map(P.length, SPOTS)}<h2>Aim at the ${NAME[P.length]} target, then tap</h2><p>${note || 'Look along the phone like a pointer. Tap anywhere here.'}</p>${dots(P.length, 5)}</div>`
-      : p === 'test' ? `<div class="tap" data-b="tapt">${map(shots.length, TEST)}<h2>Test shots: hit the ${tgt()}</h2><p>Use your crosshair on the big screen. Tap to fire.</p>${dots(shots.length, 5)}</div>`
-      : p === 'score' ? `<h2 class="num">${hits}%</h2><h2>${hits >= 95 ? 'Dead-on accurate' : hits >= 88 ? 'Close, but it can be better' : 'Let’s line that up again'}</h2><p>${hits >= 95 ? 'That is how close your test shots landed. If the crosshair ever wanders, point at the middle and tap Recentre.' : 'For 95% or more, stay in one spot, keep your wrist still and take your time on each target.'}</p>${slow()}${hits >= 95 ? b('play', 'Play', 1) + b('still', 'Calibrate again') : b('still', 'Calibrate again', 1) + b('play', 'Play anyway')}`
+      : p === 'test' ? `<div class="tap" data-b="tapt">${map(shots.length, TEST)}<h2>${gm.blade ? 'Test: point at the target' : 'Test shots: hit the ' + tgt()}</h2><p>Use your crosshair on the big screen. Tap ${gm.blade ? 'when you are on it' : 'to fire'}.</p>${dots(shots.length, 5)}</div>`
+      : p === 'score' ? `<h2 class="num">${hits}%</h2><h2>${hits >= 95 ? 'Dead-on accurate' : hits >= 88 ? 'Close, but it can be better' : 'Let’s line that up again'}</h2><p>${hits >= 95 ? 'That is how close your test ' + (gm.blade ? 'taps' : 'shots') + ' landed. If the crosshair ever wanders, point at the middle and tap Recentre.' : 'For 95% or more, stay in one spot, keep your wrist still and take your time on each target.'}</p>${slow()}${hits >= 95 ? b('play', 'Play', 1) + b('still', 'Calibrate again') : b('still', 'Calibrate again', 1) + b('play', 'Play anyway')}`
       : p === 'centre' ? `<div class="tap" data-b="tapc">${target}<h2>Point at the middle of the big screen</h2><p>Hold it there and tap here.</p></div>${b('still', 'Do the full calibration')}`
-      : p === 'why' ? `<h2>Aim with touch</h2><p>${note}</p><p>Slide on the bullets to aim and press Fire to shoot.</p>${b('play', 'Got it', 1)}`
-      : `<h2>Blaster setup</h2>${slow()}${mode === 'motion' ? b('still', 'Calibrate again') + b('centre', 'Just point at the middle again') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('play', 'Back to the game', 1)}`;
+      : p === 'why' ? `<h2>Aim with touch</h2><p>${note}</p><p>${gm.blade ? 'Slide fast on the sword to cut, and press Dodge to jump away.' : 'Slide on the bullets to aim and press Fire to shoot.'}</p>${b('play', 'Got it', 1)}`
+      : `<h2>${gm.blade ? 'Sword' : 'Blaster'} setup</h2>${slow()}${mode === 'motion' ? b('still', 'Calibrate again') + b('centre', 'Just point at the middle again') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('play', 'Back to the game', 1)}`;
     if (p === 'still') { stillT = 0; stillF = now(); requestAnimationFrame(steady); }
   }
   // Step 1: wait for a second of steady pointing
@@ -129,11 +129,11 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
 
   /* ---------- trigger ---------- */
   let am = guns[0].mag, gun = 0, hearts = 5, rl = 0, tapAt = 0, cd = 0, live = 0, flying = [], recoil = 0, held = 0, dry = 0, fillT = -9, auto = 0, ouch = 0, sizeN = 0; const F = new Map();
-  function reload() { if (!live || gun || am >= guns[0].mag) return; out.act('load'); fx('reload'); }
+  function reload() { if (gm.blade) { out.act('wn'); return fx('click'); } if (!live || gun || am >= guns[0].mag) return; out.act('load'); fx('reload'); }
   function shot(t) { cd = t + guns[gun].cd * 1000 * (hack() ? .6 : 1); recoil = 1; tapAt = t; const i = guns[gun].mag - am; if (!hack()) am--; flying.push({ i, t }); if (flying.length > 12) flying.shift(); fx((gm.fxn || DEF)[gun]); Buzz.hit([26, 45, 16, 70][gun] || 26, gun === 3 ? 2 : 1); }
   function pull() {
     const t = now(); if (mode === 'motion' && !duck) pin();
-    held++; out.fire(1); if (!live || hearts <= 0 || rl || duck || t < cd) return; if (am > 0 || hack()) shot(t); else { dry = t; fx('click'); }
+    held++; out.fire(1); if (gm.blade) { recoil = 1; if (live) Buzz.hit(18); return; } if (!live || hearts <= 0 || rl || duck || t < cd) return; if (am > 0 || hack()) shot(t); else { dry = t; fx('click'); }
   }
   const letGo = () => { held = Math.max(0, held - 1); if (!held) out.fire(0); };
   mag.addEventListener('pointerdown', e => { if (!Buzz.ios) e.preventDefault(); wake(); try { mag.setPointerCapture(e.pointerId); } catch {} const f = { x: e.clientX, y: e.clientY, t: now(), d: 0, fire: mode === 'motion' || F.size > 0 }; F.set(e.pointerId, f); if (f.fire) pull(); });
@@ -161,11 +161,26 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   }
   const word = (c, t, x, y, z, col) => { if (gm.retro) { t = t.toUpperCase(); z *= .86; } c.font = gm.retro ? '800 ' + z + 'px ui-monospace,Menlo,Consolas,monospace' : z + 'px "Lilita One",Figtree,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = z * .22; c.strokeStyle = INK; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   function heart(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.9, y - r * .3, x - r * .9, y - r * 1.5, x, y - r * .5); c.bezierCurveTo(x + r * .9, y - r * 1.5, x + r * 1.9, y - r * .3, x, y + r); c.fill(); }
+  // The sword duel: no bullets, but your sword, your lights and your strength. B: [lights, hits, blocks, strength, carving, fighting now, parries]
+  let B = [3, 0, 0, 10, 0, 0, 0], said = ''; const words = k => { const t = gm.blade ? k ? 'Carve' : 'Dodge' : 'Fire'; if (t === said) return; said = t; trg.textContent = t; trg.setAttribute('aria-label', t); root.querySelector('[data-b=load]').textContent = gm.blade ? 'Change sword' : 'Reload'; };
+  function blade(o, on) {
+    if (!on || !Array.isArray(o) || o.length < 11) { B = [3, 0, 0, 10, 0, 0, 0]; words(0); if (page === 'play') spin(); return; } const n = [o[3], o[6], o[7], o[8], o[9], o[5], o[10]].map(v => v | 0), g = clamp(o[2] | 0, 0, guns.length - 1); if (g !== gun) { gun = g; fx('pop'); }
+    if (n[0] < B[0] && n[5]) { ouch = 1; fx('ouch'); Buzz.hit([70, 40, 70], 3); } else if (n[6] > B[6]) { fx('sweet'); Buzz.hit([20, 30, 60], 2); } else if (n[2] > B[2]) { fx('clack'); Buzz.hit(34); } if (n[1] > B[1]) { fx('whack'); Buzz.hit(55, 2); } if (n[4] && !B[4]) { fx('gold'); Buzz.hit([30, 30, 30], 2); } B = n; hearts = n[0]; words(n[4]); if (page === 'play') spin();
+  }
+  const SWORD = [[['#e0ac62', [[-9, 0], [9, 0], [9, 250], [-9, 250]]], ['#a8713a', [[-9, 60], [9, 60], [9, 68], [-9, 68]]], ['#a8713a', [[-9, 120], [9, 120], [9, 128], [-9, 128]]], ['#a8713a', [[-9, 180], [9, 180], [9, 188], [-9, 188]]]], [['#d9a25c', [[-12, 50], [12, 50], [30, 218], [32, 250], [6, 232], [-18, 250], [-16, 218]]], ['#ffc917', [[-34, 44], [34, 44], [34, 58], [-34, 58]]], ['#7c4726', [[-9, 0], [9, 0], [9, 44], [-9, 44]]]], [['#ecd3a4', [[-4, 0], [4, 0], [4, 250], [-4, 250]]], ...[70, 106, 142, 178, 214].map((y, i) => [i % 2 ? '#a8452c' : '#d2622f', [[-20, y], [-12, y - 16], [14, y - 15], [22, y + 2], [13, y + 17], [-13, y + 16]]])], [['#e8303a', [[-7, 0], [7, 0], [7, 120], [-7, 120]]], ['#f0cf82', [[-14, 120], [14, 120], [50, 244], [0, 252], [-50, 244]]], ['#1f6fe0', [[-18, 110], [18, 110], [18, 126], [-18, 126]]]], [['#7a3fc0', [[-10, 0], [10, 0], [10, 46], [-10, 46]]], ['#ff8fc0', [[-13, 46], [13, 46], [13, 196], [-13, 196]]], ['#ffc917', Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 17 : 38; return [Math.cos(a) * r, 214 + Math.sin(a) * r]; })]]];
+  function bladePic(c, w, h, t) {
+    if (ouch > 0) { c.fillStyle = `rgba(255,90,77,${ouch * .6})`; c.fillRect(0, 0, w, h); } const way = lie(), k = Math.min((way ? w : h - 40) / 330, (way ? h : w) / 130, 2.1);
+    for (let i = 0; i < 3; i++) { const x = 30 + i * 34, on = i < B[0]; c.beginPath(); c.ellipse(x, 30, 12, 15, 0, 0, TAU); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.fillStyle = on ? '#ff6a3d' : '#5a5168'; c.fill(); if (on) { c.beginPath(); c.ellipse(x, 30, 5, 13, 0, 0, TAU); c.fillStyle = SUN; c.fill(); } }
+    rr(c, w - 128, 18, 112, 24, 12, INK); if (B[3] > 0) rr(c, w - 124, 22, Math.max(14, 104 * B[3] / 10), 16, 8, B[3] < 3 ? '#ff7a5c' : '#6fe08a');
+    c.save(); c.translate(w / 2, h / 2 - (way ? 0 : 4)); c.rotate(way === 1 ? -Math.PI / 2 : way === 2 ? Math.PI / 2 : 0); c.rotate(calm ? 0 : Math.sin(t / 700) * .03 + recoil * .12); c.scale(k, -k); c.translate(0, -125); c.lineJoin = 'round'; for (const p of [0, 1]) for (const [f, P] of SWORD[gun] || SWORD[0]) { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); if (p) { c.fillStyle = f; c.fill(); } else { c.strokeStyle = INK; c.lineWidth = 11; c.stroke(); } } c.restore();
+    word(c, B[4] ? mode === 'motion' ? 'Hold Carve and draw' : 'Slide to carve' : B[5] ? guns[gun].n : 'Wait for your turn', w / 2, h - 26, Math.min(24, w / 13), B[4] ? SUN : '#fff');
+  }
   let raf = 0, lastF = 0, drawn = ''; const spin = () => { if (!raf) { lastF = now(); raf = requestAnimationFrame(frame); } };
   function frame() {
     raf = 0; if (root.hidden || page !== 'play') return; raf = requestAnimationFrame(frame); const t = now(), dt = Math.min(.1, (t - lastF) / 1000), key = [page, gun, am, hearts, rl, duck, live, hack(), hits].join(); if (dt < .048 && key === drawn && !held && recoil <= 0 && ouch <= 0 && !flying.length && (t - fillT) / 1000 > .6) return; /* nothing moves: 20 pictures a second are enough */ drawn = key; lastF = t; recoil = Math.max(0, recoil - dt * 7); ouch = Math.max(0, ouch - dt * 2);
     const G = guns[gun]; if (held && live && t >= cd && !rl && !duck && hearts > 0 && (G.auto || hack()) && (am > 0 || hack())) shot(t);
     const r = Math.min(2, devicePixelRatio || 1), w = mag.clientWidth, h = mag.clientHeight; if (!w || !h) return; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
+    if (gm.blade) return bladePic(c, w, h, t);
     if (ouch > 0) { c.fillStyle = `rgba(255,90,77,${ouch * .6})`; c.fillRect(0, 0, w, h); }
     if (!gm.retro) for (let i = 0; i < 5; i++) { heart(c, 26 + i * 27, 27, 12, INK); heart(c, 26 + i * 27, 26.5, 8.5, i < hearts ? '#ff5f7a' : '#ffffff50'); } if (gm.retro) word(c, G.n, w / 2, 30, 24, '#8ff5ff'); else { c.font = '22px "Lilita One",Figtree,sans-serif'; word(c, G.n, w - 18 - c.measureText(G.n).width / 2, 27, 22, '#fff'); }
     const n = G.mag, full = hack() ? n : am, way = lie(), top = 50, foot = 58, aw = w - 20, ah = h - top - foot, W0 = way ? ah : aw, H0 = way ? aw : ah; // the bullet area as seen along the barrel
@@ -180,6 +195,6 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   go('start');
   return { ready: () => ready, get mode() { return mode; },
     // o = what the big screen says this player has: [ammo, magazine, weapon, hearts, reloading, just hit]
-    update(o, on, g) { if (g && g !== gm) { gm = g; guns = g.GUNS; gun = 0; am = guns[0].mag; rl = 0; hearts = 5; flying = []; root.classList.toggle('px', !!g.retro); } if (on && !live) { am = guns[0].mag; gun = 0; flying = []; } live = on ? 1 : 0; if (Array.isArray(o)) { const g = clamp(o[2] | 0, 0, guns.length - 1), q = clamp(o[0] | 0, 0, guns[g].mag); if (g !== gun) { gun = g; am = q; fillT = now(); fx('gold'); } else if (q > am && (now() - tapAt > 500 || q - am > 3 && rl) || q < am && now() - tapAt > 500) { if (q - am > 2) { fillT = now(); fx('ready'); } am = q; } if (!o[4] && rl) { am = q; fillT = now(); fx('ready'); } rl = o[4] ? 1 : 0; if (o[3] < hearts) { ouch = 1; fx(gm.retro ? 'zapped' : 'ouch'); Buzz.hit([70, 40, 70], 3); } hearts = o[3] | 0; } else if (!on) { hearts = 5; rl = 0; am = guns[0].mag; gun = 0; } feel(); if (page === 'play') spin(); },
+    update(o, on, g) { if (g && g !== gm) { const was = gm.blade; gm = g; words(0); trg.className = 'trg'; if (was !== gm.blade && page === 'start') go('start'); guns = g.GUNS; gun = 0; am = guns[0].mag; rl = 0; hearts = 5; flying = []; root.classList.toggle('px', !!g.retro); } if (on && !live) { am = guns[0].mag; gun = 0; flying = []; } live = on ? 1 : 0; if (gm.blade) { blade(o, on); return; } if (Array.isArray(o)) { const g = clamp(o[2] | 0, 0, guns.length - 1), q = clamp(o[0] | 0, 0, guns[g].mag); if (g !== gun) { gun = g; am = q; fillT = now(); fx('gold'); } else if (q > am && (now() - tapAt > 500 || q - am > 3 && rl) || q < am && now() - tapAt > 500) { if (q - am > 2) { fillT = now(); fx('ready'); } am = q; } if (!o[4] && rl) { am = q; fillT = now(); fx('ready'); } rl = o[4] ? 1 : 0; if (o[3] < hearts) { ouch = 1; fx(gm.retro ? 'zapped' : 'ouch'); Buzz.hit([70, 40, 70], 3); } hearts = o[3] | 0; } else if (!on) { hearts = 5; rl = 0; am = guns[0].mag; gun = 0; } feel(); if (page === 'play') spin(); },
     stop() { F.clear(); T.clear(); trg.classList.remove('on'); held = 0; if (duck) { duck = 0; } } };
 };

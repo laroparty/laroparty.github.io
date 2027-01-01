@@ -115,4 +115,4 @@ Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman 
 - The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
 
 ## Fights
-Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. Every move has a wind-up you can see, and every special is food, gossip or a slipper.
+Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. The five swords in Itaga Mo sa Bato are toys (rattan sticks, a wooden kampilan, a giant barbecue, a walis tambo, a parol) and a hit only marks the stone, never the fighter. Every move has a wind-up you can see, and every special is food, gossip or a slipper.

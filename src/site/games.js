@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 6;
+(globalThis.MV ||= {}).games = 7;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -45,6 +45,8 @@ const Games = (() => {
     },
     tennis: { ...swing, name: 'Sunny Smash', how: 'Your phone is the racket. Swing it to play tennis on the campus court, for one or two.', bgc: '#8fd3f7', img: 'tennis', small: 'Swing your phone like a racket', keys: 'Click where you want the ball to go, or space with the arrow keys', touch: 'Tap where you want the ball to go' },
     bonk: { ...swing, bat: 1, name: 'Bonk Boxing', how: 'Your phone is the bat. Bonk your rival in the fiesta ring, and hold it up or sideways as a shield.', bgc: '#241f4a', img: 'bonk', small: 'Swing your phone like a bat', keys: 'Click left, right or high to swing. Hold the down arrow to block swings, or the up arrow to block chops', touch: 'Tap left, right or high to swing. Hold to block, high up for chops' },
+    itaga: { ...point, few: 0, blade: 1, board: 1, fill: 2, tgt: 'target', name: 'Itaga Mo sa Bato', how: 'Your phone points the sword. Sweep to cut, and carve your win in stone.', bgc: '#241f4a', img: 'taga', small: 'Point your phone like a sword', btn: 'Dodge', acts: [['dg', 'Dodge', 'D'], ['wn', 'Change sword', 'C']], keys: 'Sweep the mouse across your rival to cut. Put it on their line to block. Click to dodge', touch: 'Slide across your rival to cut. Put your finger on their line to block',
+      GUNS: ['Rattan sticks', 'Wooden kampilan', 'Giant barbecue', 'Walis tambo', 'Parol sword'].map(n => ({ n, mag: 1, cd: .2 })) },
     turbo: {
       name: 'Turbo Karts', how: 'Drift, grab gifts and blast rivals around España, Dapitan by night and Manila Bay.', img: 'turbo', btn: 'Drift', ctl: 'stick', bgc: INK, hold: 1, solid: 1, acts: [['item', 'Item', 'E']], keys: 'Arrow keys steer, hold space to drift, E uses your item', ITEMS,
       actOn: o => o[0] > 0, actName: o => o[0] > 0 ? 'Use ' + (ITEMS[o[0] - 1]?.[1] || 'item').toLowerCase() : o[0] < 0 ? 'Opening gift…' : 'Drive into a gift'
@@ -74,6 +76,7 @@ const Games = (() => {
     pixel: ['casual', 'bug', 'A computer shop on Dapitan', ['Point your phone at the screen', 'Tap to zap the glitch bugs', 'Dip it to reload']],
     tennis: ['casual', 'tennis', 'The campus court', ['Hold your phone like a racket', 'Swing when the ball is close', 'Early goes across, late goes straight']],
     bonk: ['casual', 'glove', 'The fiesta ring at Plaza Dapitan', ['Swing your phone to bonk', 'Hold it up to block swings', 'Hold it sideways to block chops']],
+    itaga: ['casual', 'sword', 'The old stone on campus', ['Sweep fast across your rival to cut', 'Put your sword on their line to block', 'Win the round and carve it in stone']],
     turbo: ['casual', 'wheel', 'España, Dapitan, Manila Bay', ['Steer with the stick, it drives by itself', 'Hold Drift in the curves for a boost', 'Drive into gifts and use them']],
     planes: ['casual', 'plane', 'Manila Bay', ['Steer your plane with the stick', 'Hold Fire when a rival is in front', 'Drop flares when a missile follows you']],
     kart: ['casual', 'wheel', 'The campus oval', ['Steer left and right, it drives by itself', 'Stay off the grass', 'Save your boost for the straights']],
