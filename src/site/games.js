@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 7;
+(globalThis.MV ||= {}).games = 8;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -43,6 +43,7 @@ const Games = (() => {
       ...point, name: 'Pixel Panic', how: 'Five retro games in a Dapitan computer shop. Point your phone and zap the glitch bugs.', bgc: '#0a0620', small: 'Point your phone, five retro games', retro: 1, keys: 'Mouse to aim, click to fire, R to reload',
       GUNS: [{ n: 'Zapper', mag: 12, cd: .14, near: 5, dmg: 1 }, { n: 'Wide beam', mag: 8, cd: .36, near: 18, dmg: 2, all: 1 }, { n: 'Turbo', mag: 50, cd: .08, near: 6, dmg: 1, auto: 1 }, { n: 'Mega bomb', mag: 4, cd: .6, near: 36, dmg: 4, all: 1 }]
     },
+    bowl: { ...swing, pair: 0, solid: 0, bowl: 1, name: 'Bowling sa Barangay', how: 'Your phone is the ball. Swing your arm and knock down ten nervous pins in the street.', bgc: '#2b2350', img: 'bowl', small: 'Swing your phone like a bowling ball', btn: 'Roll', acts: [['ch', 'Cheer', 'C']], keys: 'Arrows move and aim. Hold space for power, or flick the ball with the mouse', touch: 'Slide to move, then flick the ball up the lane' },
     tennis: { ...swing, name: 'Sunny Smash', how: 'Your phone is the racket. Swing it to play tennis on the campus court, for one or two.', bgc: '#8fd3f7', img: 'tennis', small: 'Swing your phone like a racket', keys: 'Click where you want the ball to go, or space with the arrow keys', touch: 'Tap where you want the ball to go' },
     bonk: { ...swing, bat: 1, name: 'Bonk Boxing', how: 'Your phone is the bat. Bonk your rival in the fiesta ring, and hold it up or sideways as a shield.', bgc: '#241f4a', img: 'bonk', small: 'Swing your phone like a bat', keys: 'Click left, right or high to swing. Hold the down arrow to block swings, or the up arrow to block chops', touch: 'Tap left, right or high to swing. Hold to block, high up for chops' },
     itaga: { ...point, few: 0, blade: 1, board: 1, fill: 2, tgt: 'target', name: 'Itaga Mo sa Bato', how: 'Your phone points the sword. Sweep to cut, and carve your win in stone.', bgc: '#241f4a', img: 'taga', small: 'Point your phone like a sword', btn: 'Dodge', acts: [['dg', 'Dodge', 'D'], ['wn', 'Change sword', 'C']], keys: 'Sweep the mouse across your rival to cut. Put it on their line to block. Click to dodge', touch: 'Slide across your rival to cut. Put your finger on their line to block',
@@ -74,18 +75,19 @@ const Games = (() => {
     quack: ['med', 'duck', 'UST campus', ['Do your duties around the campus', 'Watch who acts strangely', 'Call a meeting and vote the Quack out']],
     bang: ['casual', 'pie', 'Lacson Avenue saloon', ['Point your phone at the screen', 'Tap to fire', 'Dip it to reload and duck the pies']],
     pixel: ['casual', 'bug', 'A computer shop on Dapitan', ['Point your phone at the screen', 'Tap to zap the glitch bugs', 'Dip it to reload']],
-    tennis: ['casual', 'tennis', 'The campus court', ['Hold your phone like a racket', 'Swing when the ball is close', 'Early goes across, late goes straight']],
-    bonk: ['casual', 'glove', 'The fiesta ring at Plaza Dapitan', ['Swing your phone to bonk', 'Hold it up to block swings', 'Hold it sideways to block chops']],
+    bowl: ['sports', 'pins', 'A lane in the street', ['Point at the screen and hold the ball', 'Swing back, then forward to roll it', 'Twist your wrist to curve it']],
+    tennis: ['sports', 'tennis', 'The campus court', ['Hold your phone like a racket', 'Swing when the ball is close', 'Early goes across, late goes straight']],
+    bonk: ['sports', 'glove', 'The fiesta ring at Plaza Dapitan', ['Swing your phone to bonk', 'Hold it up to block swings', 'Hold it sideways to block chops']],
     itaga: ['casual', 'sword', 'The old stone on campus', ['Sweep fast across your rival to cut', 'Put your sword on their line to block', 'Win the round and carve it in stone']],
     turbo: ['casual', 'wheel', 'España, Dapitan, Manila Bay', ['Steer with the stick, it drives by itself', 'Hold Drift in the curves for a boost', 'Drive into gifts and use them']],
     planes: ['casual', 'plane', 'Manila Bay', ['Steer your plane with the stick', 'Hold Fire when a rival is in front', 'Drop flares when a missile follows you']],
     kart: ['casual', 'wheel', 'The campus oval', ['Steer left and right, it drives by itself', 'Stay off the grass', 'Save your boost for the straights']],
     tanks: ['casual', 'tank', 'España Boulevard at rush hour', ['Drive with the stick', 'Hold Fire. Shots bounce once', 'First to 7 pops wins']],
-    sumo: ['casual', 'halo', 'A giant halo\u2011halo', ['Walk with the stick', 'Dash to shove the others off', 'The ice melts, so stay in the middle']],
+    sumo: ['sports', 'halo', 'A giant halo\u2011halo', ['Walk with the stick', 'Dash to shove the others off', 'The ice melts, so stay in the middle']],
     paint: ['casual', 'paint', 'Plaza Mayor', ['Walk to paint the floor', 'Splat paints a big spot and blasts rivals', 'Most paint at the end wins']],
     trails: ['casual', 'noodle', 'A bilao of pancit', ['Steer left and right, you never stop', 'Don\u2019t touch any noodle', 'Jump over one when you are trapped']],
     potato: ['casual', 'potato', 'A carinderia on P. Noval', ['Run from whoever holds the kamote', 'Bump into someone to pass it on', 'Don\u2019t hold it when it blows']],
-    soccer: ['casual', 'soccer', 'A street off Dapitan', ['Run with the stick', 'Bump the ball or kick it', 'First team to 5 goals wins']],
+    soccer: ['sports', 'soccer', 'A street off Dapitan', ['Run with the stick', 'Bump the ball or kick it', 'First team to 5 goals wins']],
     suntukan: ['casual', 'fist', 'A street corner near you', ['Move with the stick, step back to block', 'Punch, Kick and Special do the rest', 'Fill the bar, then Special is your Super']],
     fort: ['casual', 'zombie', 'The Arch of the Centuries', ['Walk with the stick, drag Fire to aim', 'Spend your points in the shop', 'Keep the Arch standing']]
   };

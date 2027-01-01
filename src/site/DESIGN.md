@@ -114,5 +114,8 @@ Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman 
 - Buildings, signs and colours for a hosted game are in `venue.js`. España has no theme of its own: it is the original drawing.
 - The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
 
+## Sports
+Sports have their own shelf and blue cards: bowling, tennis, bonk boxing, sumo and soccer. Things that get knocked over may look worried, never hurt: the pins of Bowling sa Barangay have faces and smile again once they stand.
+
 ## Fights
 Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. The five swords in Itaga Mo sa Bato are toys (rattan sticks, a wooden kampilan, a giant barbecue, a walis tambo, a parol) and a hit only marks the stone, never the fighter. Every move has a wind-up you can see, and every special is food, gossip or a slipper.
