@@ -1,6 +1,6 @@
 // Five more party games. Each one has the same shape as the games in index.html:
 // init, step, rank, done, stat (phone text), hud, ready (button lit), bg (still picture), draw.
-(globalThis.MV ||= {}).party = 10;
+(globalThis.MV ||= {}).party = 11;
 const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop, say, mem, LS, L, CAST }) => {
   const C = L.C;
   const X0 = 50, X1 = 1550, Y0 = 84, Y1 = 856, INK = '#1d1a16', SUN = '#ffc917';
@@ -65,7 +65,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
     draw(c, s) {
       if (s.gift) { const g = s.gift, b = Math.sin(s.t * 5) * 4; c.fillStyle = '#0002'; c.beginPath(); c.ellipse(g.x, g.y + 34, 26, 8, 0, 0, TAU); c.fill(); c.save(); c.translate(g.x, g.y + b); L.star(c, 0, 0, 42, C.cream, 0, 5); rr(c, -26, -20, 52, 46, 12, INK); rr(c, -21, -15, 42, 36, 8, SUN); if (g.k === 'big') { c.rotate(.6); rr(c, -5, -34, 10, 36, 4, '#8f4316'); rr(c, -13, 0, 26, 9, 3, INK); rr(c, -11, 8, 22, 15, 4, '#f0443a'); } else { c.fillStyle = INK; c.beginPath(); c.moveTo(6, -14); c.lineTo(-12, 6); c.lineTo(-1, 6); c.lineTo(-6, 20); c.lineTo(12, -2); c.lineTo(1, -2); c.closePath(); c.fill(); } c.restore(); }
       for (const p of by(s, (a, b) => a.py - b.py)) { feet(c, p); buddy(c, p.px, p.py - 4, 34, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), ko: p.daze > 0, happy: p.big || p.fast }); name(c, p, 66); }
-      if (s.live) { const l = Math.max(0, Math.ceil(PTIME - s.t)); if (l < 11) label(c, String(l), W / 2, 200, 110, SUN); else label(c, l + ' s', W / 2, H - 20, 28); }
+      if (s.live) { const l = Math.max(0, Math.ceil(PTIME - s.t)); if (l < 11) label(c, String(l), W / 2, 200, 110, SUN); else label(c, l + ' s', W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28); }
     } };
 
   /* ---------- Noodle trails ---------- */
@@ -116,7 +116,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       for (const p of s.ps) { if (p.out) continue; const u = p.air ? Math.sin((1 - p.air / .5) * Math.PI) : 0; if (u) { c.fillStyle = '#0006'; c.beginPath(); c.ellipse(p.px, p.py + 6, 20, 9, 0, 0, TAU); c.fill(); }
         if (s.rt < 1.1) { c.save(); c.translate(p.px, p.py); c.rotate(p.a); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(66, 0); c.lineTo(40, -14); c.lineTo(40, 14); c.closePath(); c.fill(); c.restore(); }
         buddy(c, p.px, p.py - 6 - u * 42, 23 + u * 8, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), happy: u > 0 }); if (!p.bot) label(c, p.nm, p.px, p.py - 60 - u * 42, 22); }
-      if (s.live) label(c, 'Round ' + s.round + ' of ' + TR, W / 2, H - 20, 28);
+      if (s.live) label(c, 'Round ' + s.round + ' of ' + TR, W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28);
     } };
 
   /* ---------- Hot potato ---------- */
@@ -165,7 +165,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       for (const p of s.ps) if (p.out && p.out < .5) buddy(c, p.px, p.py, 36 * (1 - p.out * 2), p.ci, { ko: 1 });
       for (const p of by(s, (a, b) => a.py - b.py)) { if (p.out) continue; const h = s.hot.find(h => h.p === p); if (h) { c.fillStyle = '#f0443a' + (h.beat > .5 ? '88' : '44'); c.beginPath(); c.arc(p.px, p.py, 56 + h.beat * 8, 0, TAU); c.fill(); } feet(c, p); buddy(c, p.px, p.py, 36, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), happy: !h && p.ds > 0 }); const low = p.py < 215; name(c, p, h && !low ? 126 : 66);
         if (h) { const hot = 1 - h.t / h.T, k = 1 + h.beat * .16; c.save(); c.translate(p.px, low ? p.py + 66 : p.py - (p.ci === 1 ? 102 : 76)); c.scale(k, k); c.rotate(Math.sin(s.t * 14) * .08); c.fillStyle = INK; c.beginPath(); c.ellipse(0, 0, 35, 27, .2, 0, TAU); c.fill(); c.fillStyle = `rgb(${185 + hot * 60},${125 - hot * 70},${65 - hot * 30})`; c.beginPath(); c.ellipse(0, 0, 30, 22, .2, 0, TAU); c.fill(); c.fillStyle = '#0003'; for (const [u, v] of [[-14, -4], [8, 8], [12, -8], [-4, 9]]) { c.beginPath(); c.ellipse(u, v, 3.5, 2.5, .4, 0, TAU); c.fill(); } c.strokeStyle = INK; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(14, -20); c.quadraticCurveTo(20, -36, 32, -34); c.stroke(); c.fillStyle = h.beat > .4 ? '#fff' : SUN; c.beginPath(); c.arc(34, -35, 7 + h.beat * 5, 0, TAU); c.fill(); c.restore(); } }
-      if (s.live) label(c, 'Round ' + s.round + ' of ' + HR, W / 2, H - 20, 28);
+      if (s.live) label(c, 'Round ' + s.round + ' of ' + HR, W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28);
     } };
 
   /* ---------- Sofa soccer ---------- */
@@ -215,7 +215,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       if (s.live) { c.save(); c.globalAlpha = .92; label(c, String(s.sc[0]), 690, 150, 96, '#fff', TEAM[0][0]); label(c, String(s.sc[1]), 910, 150, 96, '#fff', TEAM[1][0]); c.restore(); }
       const b = s.ball; for (const p of by(s, (a, b) => a.py - b.py)) { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(p.px - 4, p.py + 34, 36, 13, 0, 0, TAU); c.fill(); c.fillStyle = TEAM[p.tm][0]; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.ellipse(p.px, p.py + 27, 52, 23, 0, 0, TAU); c.fill(); c.stroke(); if (p.kick) { c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(p.px, p.py, 50 + (.18 - p.kick) * 200, 0, TAU); c.stroke(); } buddy(c, p.px, p.py - 4, 34, p.ci, { lx: clamp((b.px - p.px) / 200, -1, 1), ly: clamp((b.py - p.py) / 200, -1, 1), happy: s.gap && s.last === p.tm }); name(c, p, 68); }
       c.fillStyle = '#0003'; c.beginPath(); c.ellipse(b.px - 4, b.py + 22, 24, 9, 0, 0, TAU); c.fill(); c.save(); c.translate(b.px, b.py); c.fillStyle = INK; c.beginPath(); c.arc(0, 0, BR + 3, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, BR - 1, 0, TAU); c.fill(); c.clip(); c.rotate(b.r); c.fillStyle = INK; for (let i = 0; i < 6; i++) { const a = i / 5 * TAU, k = i < 5 ? 25 : 0; c.beginPath(); for (let j = 0; j < 5; j++) c.lineTo(Math.cos(a) * k + Math.cos(j / 5 * TAU + a) * 9, Math.sin(a) * k + Math.sin(j / 5 * TAU + a) * 9); c.fill(); } c.restore();
-      if (s.live) { const l = Math.ceil(STIME - s.t); label(c, l > 0 ? l + ' s' : 'Next goal wins', W / 2, H - 18, 28, l < 11 ? SUN : '#fff'); }
+      if (s.live) { const l = Math.ceil(STIME - s.t); label(c, l > 0 ? l + ' s' : 'Next goal wins', W / 2, H - (self.THUMBS ? 32 : 18), self.THUMBS ? 42 : 28, l < 11 ? SUN : '#fff'); }
     } };
   /* ---------- Zombie fort: everyone on one side, a shop between levels ---------- */
   const KX = 800, KY = 480, HX = 290, HY = 172, SHOP = 25;
@@ -338,8 +338,8 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       c.lineCap = 'round'; for (const b of s.bs) { const l = b.k === 4 ? .05 : .018; c.strokeStyle = b.k === 4 ? '#6fe0ff' : b.k === 9 ? '#ffb45e' : '#fff3b0'; c.lineWidth = b.k === 4 ? 8 : 5; c.beginPath(); c.moveTo(b.x - b.vx * l, b.y - b.vy * l); c.lineTo(b.x, b.y); c.stroke(); }
       for (const n of s.nades) { const x = n.x + (n.u - n.x) * n.t, y = n.y + (n.v - n.y) * n.t - Math.sin(n.t * Math.PI) * 90; c.fillStyle = INK; c.beginPath(); c.arc(x, y, 14, 0, TAU); c.fill(); c.fillStyle = '#4dd06f'; c.beginPath(); c.arc(x, y, 10, 0, TAU); c.fill(); rr(c, x - 3, y - 20, 6, 9, 2, SUN); }
       for (const [x, y, u, v, t] of s.zaps) { for (const [w, f] of [[9, '#6fe0ff88'], [4, '#fff']]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); for (let k = 1; k < 5; k++) c.lineTo(x + (u - x) * k / 5 + Math.sin(k * 7 + x + (t * 20 | 0)) * 16, y + (v - y) * k / 5 + Math.cos(k * 9 + y + (t * 20 | 0)) * 16); c.lineTo(u, v); c.stroke(); } }
-      if (!s.live) return; if (s.ph === 'wave') { if (s.wt < 2 && s.t > 1.2 || s.wt < 1.6 && s.lv < 2) label(c, 'Level ' + s.lv + (s.lv % 5 ? '' : ': boss!'), W / 2, 200, 84, SUN); label(c, 'Level ' + s.lv + '   Zombies left: ' + (s.q.length + s.zs.length), W / 2, H - 20, 28); return; }
-      const ph = s.ps.some(p => !p.bot && p.pid !== 'kb'), wait = s.ps.some(p => !p.bot && !p.rdy); label(c, 'Level ' + s.lv + ' cleared!', W / 2, 160, 84, SUN); label(c, (ph ? 'The shop is open on your phone.  ' : '') + 'Level ' + (s.lv + 1) + ' in ' + Math.ceil(s.wt) + ' s', W / 2, 232, 34); if (ph && wait) label(c, 'Tap Ready to go sooner', W / 2, H - 20, 28);
+      if (!s.live) return; if (s.ph === 'wave') { if (s.wt < 2 && s.t > 1.2 || s.wt < 1.6 && s.lv < 2) label(c, 'Level ' + s.lv + (s.lv % 5 ? '' : ': boss!'), W / 2, 200, 84, SUN); label(c, 'Level ' + s.lv + '   Zombies left: ' + (s.q.length + s.zs.length), W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28); return; }
+      const ph = s.ps.some(p => !p.bot && p.pid !== 'kb'), wait = s.ps.some(p => !p.bot && !p.rdy); label(c, 'Level ' + s.lv + ' cleared!', W / 2, 160, 84, SUN); label(c, (ph ? 'The shop is open on your phone.  ' : '') + 'Level ' + (s.lv + 1) + ' in ' + Math.ceil(s.wt) + ' s', W / 2, 232, 34); if (ph && wait) label(c, 'Tap Ready to go sooner', W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28);
     } };
   return { paint, trails, potato, soccer, fort };
 };

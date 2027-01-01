@@ -1,6 +1,6 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-(globalThis.MV ||= {}).blaster = 10;
+(globalThis.MV ||= {}).blaster = 11;
 const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const list = (k, d, lo, hi) => { try { const v = JSON.parse(get(k)); return Array.isArray(v) && v.length === d.length && v.every((n, i) => Number.isFinite(n) && n >= lo[i] && n <= hi[i]) ? v : d; } catch { return d; } };

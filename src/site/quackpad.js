@@ -1,6 +1,6 @@
 // Who's the Quack? on the phone: your secret role, the campus around you and nothing further, the little jobs, the map and the vote.
 // Someone who plays alone on the big screen gets the same thing there. The phone moves its own student, so walking never waits for the network.
-(globalThis.MV ||= {}).quackpad = 5;
+(globalThis.MV ||= {}).quackpad = 6;
 const QuackPad = ({ root, fx, calm, hack, buzz, tilt = true, big = false, out }) => {
   const Q = Ward, TAU = Math.PI * 2, INK = '#1d1a16', SUN = '#ffc917', hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, num = v => Number.isFinite(v) ? v : 0;
   const mix = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, now = () => performance.now(), arr = v => Array.isArray(v) ? v : [];

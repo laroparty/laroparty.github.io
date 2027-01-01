@@ -3,7 +3,7 @@
 // on/off switch that a real finger flips. So on iPhones an invisible switch is put under the finger, either for one tap
 // (one tick as the finger lifts) or while a finger rests on the screen (ticks as it moves).
 // The iPhone part is adapted from "vibration" 0.1.1, https://github.com/ilyassesalama/vibration
-(globalThis.MV ||= {}).buzz = 3;
+(globalThis.MV ||= {}).buzz = 4;
 /*! MIT License. Copyright (c) 2026 Ilyasse
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
@@ -32,7 +32,7 @@ const Buzz = (() => {
   // Lets hits be felt while a finger rests on this element. The element has to be positioned.
   function rest(el, on = true) {
     if (!ios) return; const old = byEl.get(el); if (!on) { if (old) { clearTimeout(old.back); if (drag?.on === old) drag = null; old.host.remove(); byEl.delete(el); } return; } if (old) return; if (!wired) wire();
-    const host = document.createElement('buzz-rest'), sw = swi(), it = { host, sw }; host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial!important;position:absolute!important;inset:0!important;display:block!important;z-index:5!important;contain:strict!important;touch-action:none!important;-webkit-tap-highlight-color:transparent!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important';
+    const host = document.createElement('buzz-rest'), sw = swi(), it = { host, sw }; host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial!important;position:absolute!important;top:0!important;right:0!important;bottom:0!important;left:0!important;display:block!important;z-index:5!important;contain:strict!important;touch-action:none!important;-webkit-tap-highlight-color:transparent!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important';
     sw.style.cssText = REST; host.attachShadow({ mode: 'closed' }).append(sw); rests.set(host, it); byEl.set(el, it); el.append(host);
   }
 
@@ -40,7 +40,7 @@ const Buzz = (() => {
   let spot = null, label = null, flip = null, touch = null, busy = false, bye = 0;
   const away = () => { clearTimeout(bye); spot?.remove(); busy = false; if (flip) flip.disabled = true; }, reset = () => { away(); touch = null; };
   function wireTaps() {
-    spot = document.createElement('buzz-tap'); spot.setAttribute('aria-hidden', 'true'); label = document.createElement('label'); label.style.cssText = 'position:absolute;inset:0;display:block;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none'; flip = swi(); flip.style.display = 'none'; flip.disabled = true; label.append(flip); spot.attachShadow({ mode: 'closed' }).append(label);
+    spot = document.createElement('buzz-tap'); spot.setAttribute('aria-hidden', 'true'); label = document.createElement('label'); label.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;display:block;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none'; flip = swi(); flip.style.display = 'none'; flip.disabled = true; label.append(flip); spot.attachShadow({ mode: 'closed' }).append(label);
     addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return; if (!e.isPrimary) { if (touch) touch.off = 1; return; } const path = e.composedPath(); if (path[0] === spot && touch) { touch = { ...touch, x: e.clientX, y: e.clientY, off: 0, want: 0 }; return; }
       away(); const n = path[0], el = n instanceof Element && !rests.has(n) && n.closest('[data-buzz]'); touch = el ? { el, path: path.slice(path.indexOf(el)), x: e.clientX, y: e.clientY, off: 0, want: 0 } : null;

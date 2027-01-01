@@ -1,6 +1,6 @@
 // Open road, part 1: everything a driver touches. Tilt sensor, calibration, pedals, settings.
 // Used on the phone when it steers the big screen, and by the 3D game itself when played on one device.
-(globalThis.MV ||= {}).drive = 7;
+(globalThis.MV ||= {}).drive = 8;
 const Drive = (() => {
   const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const DEF = { steer: 'tilt', sens: 1, dead: 2, smooth: 35, auto: false, assist: true, view: 'cockpit', units: 'kmh', time: 'auto', traffic: 'normal', shake: true, quality: 'auto', vol: 80 };
@@ -29,7 +29,7 @@ const Drive = (() => {
   /* ---------- tilt ---------- */
   // Gravity direction in the phone's own frame, from deviceorientation. Unlike raw angles this has no
   // jumps when the phone is upright, and it has the same sign on iPhone and Android.
-  const tilt = { on: false, ready: false, neutral: 0, up: null, t: 0, hist: [], out: 0, last: 0, rotated: false };
+  const tilt = { on: false, ready: false, neutral: 0, side: 1, head: 0, up: null, t: 0, hist: [], out: 0, last: 0, rotated: false };
   function sensor(e) {
     if (e.beta === null || e.gamma === null) return;
     const b = e.beta / D, g = e.gamma / D;
@@ -40,12 +40,13 @@ const Drive = (() => {
   // Degrees turned like a steering wheel; right is positive.
   function raw() {
     if (!tilt.up) return 0; const a = screenAngle(), [x, y, z] = tilt.up;
-    const r = x * Math.cos(a) - y * Math.sin(a), u = x * Math.sin(a) + y * Math.cos(a);
+    const r = (x * Math.cos(a) - y * Math.sin(a)) * tilt.side, u = x * Math.sin(a) + y * Math.cos(a); tilt.head = u;
     return Math.atan2(-r, Math.hypot(u, z)) * D;
   }
   const live = () => tilt.on && performance.now() - tilt.t < 1500;
   function recent(ms) { const n = performance.now(), v = tilt.hist.filter(h => n - h[0] <= ms).map(h => h[1]); if (!v.length) return null; const m = v.reduce((a, b) => a + b, 0) / v.length; return { mean: m, spread: Math.max(...v) - Math.min(...v), n: v.length }; }
-  function centre() { const r = recent(300); if (!r) return false; tilt.neutral = r.mean; tilt.out = 0; tilt.ready = true; return true; }
+  // side: the picture's top should point up. If it points down while the player sets the middle, this phone names its two sideways positions the other way round.
+  function centre() { raw(); const s = tilt.head < -.45 ? -1 : 1; if (s !== tilt.side) { tilt.side = s; for (const h of tilt.hist) h[1] = -h[1]; } const r = recent(300); if (!r) return false; tilt.neutral = r.mean; tilt.out = 0; tilt.ready = true; return true; }
   // Must be called straight from a tap: iPhones only show their permission prompt then.
   async function ask() {
     if (self.NO_TILT) return 'here';

@@ -1,5 +1,5 @@
 // The first three party games: Trike Rally, Jeepney Tanks and Halo-Halo Shove. Each one has the same shape as the games in party.js.
-(globalThis.MV ||= {}).classic = 4;
+(globalThis.MV ||= {}).classic = 5;
 const Classic=({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,burst,pop,say,ord,L,CAST})=>{
 const C=L.C;
 /* ---------- game: kart ---------- */
@@ -94,7 +94,7 @@ const tanks={...Games.tanks,
    if(p.inv){c.strokeStyle='#fff';c.lineWidth=5;c.setLineDash([16,12]);c.lineDashOffset=-s.t*40;c.beginPath();c.arc(p.px,p.py,48,0,TAU);c.stroke();c.setLineDash([])}
    if(!p.bot)label(c,p.nm,p.px,p.py-64,24)}
   for(const b of s.sh){c.fillStyle='#1d1a16';c.beginPath();c.arc(b.px,b.py,13,0,TAU);c.fill();c.fillStyle=COL[b.o.ci][0];c.beginPath();c.arc(b.px,b.py,9,0,TAU);c.fill();c.fillStyle='#ffffff99';c.beginPath();c.arc(b.px+3,b.py-3,2.6,0,TAU);c.fill()}
-  if(s.live){const l=Math.max(0,Math.ceil(TTIME-s.t));label(c,l+' s',W/2,H-24,30,l<11?'#ffe04d':'#fff')}}};
+  if(s.live){const l=Math.max(0,Math.ceil(TTIME-s.t));label(c,l+' s',W/2,H-(self.THUMBS?34:24),self.THUMBS?44:30,l<11?'#ffe04d':'#fff')}}};
 
 /* ---------- game: sumo ---------- */
 const CX=800,CY=490,SWIN=Games.sumo.goal;
