@@ -1,9 +1,4 @@
-// Grim Rounds: the 1,000 questions. One line each: the question, the right answer, three wrong ones, the reason, and for some a picture (grimpics.js).
-// ## starts a part and # a topic. They are for review only, so check them against your own notes and textbooks.
-(globalThis.MV ||= {}).grimq = 1;
-const GrimQ = (() => {
-  const list = [], parts = []; let t = '';
-  for (const l of `
+(globalThis.MV||(globalThis.MV={})).grimq=2;const GrimQ=(()=>{const list=[],parts=[];let t="";for(const l of`
 ##GI
 #Dyspepsia
 A 34-year-old has had epigastric burning for 4 months. No weight loss, vomiting, bleeding or anemia. Best first step?|Test for H. pylori and treat if positive|Upper endoscopy this week|CT scan of the abdomen|Start a tricyclic antidepressant|Under 60 with no alarm features: test and treat H. pylori first. If negative or still symptomatic, try a PPI.
@@ -1067,9 +1062,4 @@ After a year of prednisone he stops it in one day: weak, vomiting, BP 80/50. Wha
 Which patient should not get a TNF blocker?|One with severe heart failure|One with high cholesterol|One with asthma|One with migraine|Also active infection, untreated latent TB, and multiple sclerosis.
 He wants children, takes sulfasalazine, and his sperm count is low. What do you say?|It recovers after stopping|It is permanent|It is not the drug|He needs testosterone|The effect is gone about 3 months after stopping.
 Three drugs at once hurt the kidneys: an ACE inhibitor, a diuretic, and|An NSAID|Paracetamol|Colchicine|Hydroxychloroquine|The triple whammy. NSAIDs close the vessel into the glomerulus.
-`.split('\n')) {
-    if (l.startsWith('##')) { parts.push(l.slice(2)); continue; } if (l[0] === '#') { t = l.slice(1); continue; } if (!l) continue;
-    const f = l.split('|'), pic = f.length > 6 ? f.pop().slice(1) : ''; list.push({ id: list.length, s: parts.length - 1, t, q: f[0], a: f.slice(1, 5), why: f[5], pic });
-  }
-  return { list, parts, tag: 1 };
-})();
+`.split("\n")){if(l.startsWith("##")){parts.push(l.slice(2));continue}if(l[0]==="#"){t=l.slice(1);continue}if(!l)continue;const f=l.split("|"),pic=f.length>6?f.pop().slice(1):"";list.push({id:list.length,s:parts.length-1,t,q:f[0],a:f.slice(1,5),why:f[5],pic})}return{list,parts,tag:1}})();

@@ -75,3 +75,13 @@ The number after a file name in the page (`arena.js?v=8`) goes up whenever that 
 It installs as an app: **Install app** in Chrome, or **Add to Home Screen** on an iPhone.
 
 There is no build step. Any static web host with https works; tilt steering needs https.
+
+## Source and website
+
+The readable source is in `src/site`. What visitors get (the files next to this one) is made from it, so that browsers from 2018 on, such as those inside many TVs, can read it:
+
+    cd src/build && npm install && node dist.mjs ../site ../out
+
+Change files in `src/site` only, raise their number in `index.html` (table `V`) and in the file itself, then copy `src/out` over the top folder.
+
+**Light graphics** (`LITE` in `index.html`): on for TVs, for computers with one or two cores or little memory, and for a screen that falls far behind. Fewer dots, simpler 3D shapes, a still home page, and a steady 30 pictures a second where 60 is too much. `ca-lite` keeps what somebody chose in Settings.

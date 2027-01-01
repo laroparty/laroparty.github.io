@@ -1,0 +1,1 @@
+{"private":true,"type":"commonjs","dependencies":{"esbuild":"0.25.12","postcss":"^8.5.0","postcss-value-parser":"^4.2.0"}}
