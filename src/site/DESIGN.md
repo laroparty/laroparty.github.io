@@ -115,7 +115,16 @@ Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman 
 - The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
 
 ## Sports
-Sports have their own shelf and blue cards: bowling, tennis, bonk boxing, sumo and soccer. Things that get knocked over may look worried, never hurt: the pins of Bowling sa Barangay have faces and smile again once they stand.
+Sports have their own shelf and blue cards: paintball, bowling, tennis, bonk boxing, sumo and soccer. Things that get knocked over may look worried, never hurt: the pins of Bowling sa Barangay have faces and smile again once they stand.
 
 ## Fights
 Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. The five swords in Itaga Mo sa Bato are toys (rattan sticks, a wooden kampilan, a giant barbecue, a walis tambo, a parol) and a hit only marks the stone, never the fighter. Every move has a wind-up you can see, and every special is food, gossip or a slipper.
+
+## Games seen through your own eyes
+
+Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `games.js`: every phone draws its own view, also next to a TV, and the TV shows the match from outside.
+
+- Paint only. Nobody is hurt: whoever is out gets covered in paint, sits down and waves.
+- Middle of the picture stays free: cross, paint left and shields at the bottom, map top left, score top middle.
+- Turning the phone always has a thumb next to it that does the same. Ask about motion once, in one sentence.
+- On campus: covers are air cushions, jeepneys and carts in the colours of the campus, never logos or statues.

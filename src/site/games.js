@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 8;
+(globalThis.MV ||= {}).games = 9;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -44,6 +44,7 @@ const Games = (() => {
       GUNS: [{ n: 'Zapper', mag: 12, cd: .14, near: 5, dmg: 1 }, { n: 'Wide beam', mag: 8, cd: .36, near: 18, dmg: 2, all: 1 }, { n: 'Turbo', mag: 50, cd: .08, near: 6, dmg: 1, auto: 1 }, { n: 'Mega bomb', mag: 4, cd: .6, near: 36, dmg: 4, all: 1 }]
     },
     bowl: { ...swing, pair: 0, solid: 0, bowl: 1, name: 'Bowling sa Barangay', how: 'Your phone is the ball. Swing your arm and knock down ten nervous pins in the street.', bgc: '#2b2350', img: 'bowl', small: 'Swing your phone like a bowling ball', btn: 'Roll', acts: [['ch', 'Cheer', 'C']], keys: 'Arrows move and aim. Hold space for power, or flick the ball with the mouse', touch: 'Slide to move, then flick the ball up the lane' },
+    splat: { name: 'Paintball Campus', how: 'Paintball through your own eyes. Turn your phone to aim, hide behind the jeepney, and paint the other team.', bgc: '#2c5a3c', img: 'splat', small: 'Your phone is your eyes', btn: 'Shoot', ctl: 'stick', solid: 1, hold: 1, board: 1, even: 1, fill: 6, far: 1, fps: 1, modes: [['elim', 'Team Elimination', 'One life a round, first to 3'], ['flag', 'Capture the Flag', 'Bring home 3 flags'], ['univ', 'University Wars', 'Every campus for itself']], keys: 'WASD to walk, mouse to aim, click to shoot. R reloads, C ducks, E throws a balloon', touch: 'Left thumb walks. Move your phone to aim' },
     tennis: { ...swing, name: 'Sunny Smash', how: 'Your phone is the racket. Swing it to play tennis on the campus court, for one or two.', bgc: '#8fd3f7', img: 'tennis', small: 'Swing your phone like a racket', keys: 'Click where you want the ball to go, or space with the arrow keys', touch: 'Tap where you want the ball to go' },
     bonk: { ...swing, bat: 1, name: 'Bonk Boxing', how: 'Your phone is the bat. Bonk your rival in the fiesta ring, and hold it up or sideways as a shield.', bgc: '#241f4a', img: 'bonk', small: 'Swing your phone like a bat', keys: 'Click left, right or high to swing. Hold the down arrow to block swings, or the up arrow to block chops', touch: 'Tap left, right or high to swing. Hold to block, high up for chops' },
     itaga: { ...point, few: 0, blade: 1, board: 1, fill: 2, tgt: 'target', name: 'Itaga Mo sa Bato', how: 'Your phone points the sword. Sweep to cut, and carve your win in stone.', bgc: '#241f4a', img: 'taga', small: 'Point your phone like a sword', btn: 'Dodge', acts: [['dg', 'Dodge', 'D'], ['wn', 'Change sword', 'C']], keys: 'Sweep the mouse across your rival to cut. Put it on their line to block. Click to dodge', touch: 'Slide across your rival to cut. Put your finger on their line to block',
@@ -76,6 +77,7 @@ const Games = (() => {
     bang: ['casual', 'pie', 'Lacson Avenue saloon', ['Point your phone at the screen', 'Tap to fire', 'Dip it to reload and duck the pies']],
     pixel: ['casual', 'bug', 'A computer shop on Dapitan', ['Point your phone at the screen', 'Tap to zap the glitch bugs', 'Dip it to reload']],
     bowl: ['sports', 'pins', 'A lane in the street', ['Point at the screen and hold the ball', 'Swing back, then forward to roll it', 'Twist your wrist to curve it']],
+    splat: ['sports', 'splat', 'The campus field', ['Left thumb walks, the phone aims', 'Duck behind things and reload', 'Three hits and you are out']],
     tennis: ['sports', 'tennis', 'The campus court', ['Hold your phone like a racket', 'Swing when the ball is close', 'Early goes across, late goes straight']],
     bonk: ['sports', 'glove', 'The fiesta ring at Plaza Dapitan', ['Swing your phone to bonk', 'Hold it up to block swings', 'Hold it sideways to block chops']],
     itaga: ['casual', 'sword', 'The old stone on campus', ['Sweep fast across your rival to cut', 'Put your sword on their line to block', 'Win the round and carve it in stone']],

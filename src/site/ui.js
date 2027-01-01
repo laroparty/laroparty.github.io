@@ -1,6 +1,6 @@
 // What every LARO screen shares: the logo, the icons, the home street with its jeepney, the how-to-play card, the score bar, the countdown, the prize stage and the badges.
 // DESIGN.md says when to use which. Everything here draws on a canvas that it is given and knows nothing of the games.
-(globalThis.MV ||= {}).ui = 6;
+(globalThis.MV ||= {}).ui = 7;
 const UI=({TAU,clamp,COL,CAST,CAM,L,label,rr,calm,logo})=>{
 const INK='#1d1a16',SUN='#ffc917',C=L.C,buddy=CAST.buddy,LW=687,LH=318,LOGO=new Image();LOGO.decoding='async';LOGO.src=logo;
 const say=(c,t,x,y,s,f=INK,a='center',w)=>{c.font=s+'px "Lilita One",Figtree,sans-serif';c.textAlign=a;c.textBaseline='middle';c.fillStyle=f;c.fillText(t,x,y,w)},small=(c,t,x,y,s,f=INK,a='center',w,b=700)=>{c.font=b+' '+s+'px Figtree,system-ui,sans-serif';c.textAlign=a;c.textBaseline='middle';c.fillStyle=f;c.fillText(t,x,y,w)};
@@ -10,6 +10,7 @@ const ICON=(()=>{const P=(c,f,...p)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,
  soccer(c){O(c,0,0,25,25,'#fff');c.fillStyle=INK;c.beginPath();for(let i=0;i<5;i++)c.lineTo(Math.sin(i*TAU/5)*10,-Math.cos(i*TAU/5)*10);c.fill();for(let i=0;i<5;i++){const a=i*TAU/5;LN(c,INK,2.5,[Math.sin(a)*10,-Math.cos(a)*10],[Math.sin(a)*19,-Math.cos(a)*19]);c.fillStyle=INK;c.beginPath();c.arc(Math.sin(a)*23,-Math.cos(a)*23,4.5,0,TAU);c.fill()}O(c,0,0,25,25,'#0000')},
  tennis(c){c.save();c.rotate(.5);Q(c,-5,8,10,30,4,'#7a3b16');O(c,0,-12,20,24,'#2d7ff9');O(c,0,-12,14,18,'#eaf6ff',0);for(let i=-2;i<3;i++){LN(c,'#8fb4d8',1.6,[i*5.5,-28+Math.abs(i)*3],[i*5.5,4-Math.abs(i)*3]);LN(c,'#8fb4d8',1.6,[-13+Math.abs(i)*2,-12+i*6.5],[13-Math.abs(i)*2,-12+i*6.5])}c.restore();O(c,-20,14,9,9,'#d8f23c');LN(c,'#fff',2,[-27,10],[-21,13],[-14,9])},
  bat(c){c.save();c.rotate(.7);P(c,'#e0a25a',[-3,30],[-4,4],[-10,-18],[-8,-32],[0,-36],[8,-32],[10,-18],[4,4],[3,30]);Q(c,-6,27,12,7,3,'#c3182f');Q(c,-9,-16,18,6,2,'#c3182f');c.restore()},
+ splat(c){c.fillStyle='#f0443a';c.beginPath();for(let i=0;i<=16;i++){const a=i/16*TAU,r=i%2?11:20+(i%3)*2;c.lineTo(Math.cos(a)*r-3,Math.sin(a)*r+3)}c.closePath();c.fill();c.stroke();for(const[x,y,r]of[[19,-17,4],[-22,-15,3]]){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.stroke()}O(c,-3,3,7,7,'#fff6e0');LN(c,'#1d1a16',3,[-3,-9],[-3,-3]);LN(c,'#1d1a16',3,[-3,9],[-3,15]);LN(c,'#1d1a16',3,[-15,3],[-9,3]);LN(c,'#1d1a16',3,[3,3],[9,3])},
  pins(c){const p=(x,y)=>{c.fillStyle='#fff6e0';c.beginPath();c.moveTo(x-5,y+20);c.bezierCurveTo(x-13,y+8,x-10,y-3,x-4,y-10);c.bezierCurveTo(x-9,y-26,x+9,y-26,x+4,y-10);c.bezierCurveTo(x+10,y-3,x+13,y+8,x+5,y+20);c.closePath();c.fill();c.stroke();LN(c,'#e8303a',3,[x-4,y-8],[x+4,y-8])};p(-13,-4);p(13,-4);p(0,2);O(c,13,17,11,11,'#1f6fe0');c.fillStyle='#1d1a16';for(const[x,y]of[[10,13],[15,12],[13,17]]){c.beginPath();c.arc(x,y,1.5,0,TAU);c.fill()}},
  sword(c){c.save();c.rotate(.78);Q(c,-4,-32,9,42,4,'#e9b872');LN(c,'#fff3d0',2.6,[-.5,-27],[-.5,4]);Q(c,-13,9,26,7,3.5,'#ffc917');Q(c,-4.5,15,10,15,4,'#9c1f3a');c.restore()},
  fist(c){Q(c,-15,8,26,18,4,'#9c1f3a');Q(c,-20,-16,38,28,9,'#f4c79f');for(const y of[-9,-2,5])LN(c,'#1d1a16',2.6,[6,y],[17,y]);Q(c,-10,-4,20,12,6,'#f4c79f')},
