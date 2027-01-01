@@ -92,3 +92,7 @@
 .dr .rank i{margin-right:10px;vertical-align:-3px}
 .dr .mode.wide{grid-column:1/-1}
 .dr .rank td:nth-child(2){text-align:left}
+
+.dr .tiltgo{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:3;min-height:72px;padding:0 26px;font:400 25px/1.1 "Lilita One",Figtree,sans-serif;background:#ffc917;color:#1d1a16}.dr .tiltgo[hidden]{display:none}
+.dr.pad.glass{background:none;color:#fff}.dr.pad.glass .face,.dr.pad.glass .stat{display:none}
+.dr.pad.glass .slide{background:#1d1a1680;border-color:#ffffff80}.dr.pad.glass .ped{background:repeating-linear-gradient(#ffffff40 0 9px,#ffffff14 9px 18px),#1d1a1680;border-color:#ffffff80}.dr.pad.glass .ped.on{background:repeating-linear-gradient(#ffffff90 0 9px,#ffffff50 9px 18px),#1d1a1680}

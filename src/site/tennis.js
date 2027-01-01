@@ -1,6 +1,6 @@
 // Tennis on the campus court, in 3D. The phone is the racket. Players run by themselves; your swing decides the rest: when, how hard, where to, and the spin.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat court.
-(globalThis.MV ||= {}).tennis = 8;
+(globalThis.MV ||= {}).tennis = 9;
 const Tennis = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
   // The court, in toy units. z runs along it, the net is at 0. Player 1 stands at +z, player 2 at -z.
@@ -84,9 +84,9 @@ const Tennis = K => {
     tune: () => 'court', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, ball: { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, g: G, b: 0, on: 0, fire: 0 }, pts: [0, 0], gm: [0, 0], sv: Math.random() < .5 ? 0 : 1, rally: 0, best: 0, over: 0, won: null, duo: s.ps.every(p => !p.bot) }); s.lv = clamp(memo.get('ca-tennis') | 0, 0, 4);
-      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: p.pid === 'kb' ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0, tm: 0, tb: s.live && !p.bot ? clamp(memo.get('ca-tennis-lag'), -.09, .09) : 0 }); if (p.bot) { const r = tuned(RIVALS[s.lv], s.cpu); p.r = r; if (s.live) { const on = K.CAST.on; if (!s.ps.some(q => q !== p && on[q.ci] === r.who)) on[p.ci] = r.who; p.nm = K.CAST.name(on[p.ci]); p.riv = 1; } p.v = r.v; } }); serve(s);
+      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: (p.pid === 'kb' || p.tp) ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0, tm: 0, tb: s.live && !p.bot ? clamp(memo.get('ca-tennis-lag'), -.09, .09) : 0 }); if (p.bot) { const r = tuned(RIVALS[s.lv], s.cpu); p.r = r; if (s.live) { const on = K.CAST.on; if (!s.ps.some(q => q !== p && on[q.ci] === r.who)) on[p.ci] = r.who; p.nm = K.CAST.name(on[p.ci]); p.riv = 1; } p.v = r.v; } }); serve(s);
     },
-    idle(s, M) { for (const [p, q] of M) if (q) T.link(p, q); }, link(p, q) { p.on = p.pid === 'kb' ? 1 : q.rr ? 1 : 0; p.motion = q.rr === 1; p.hand = q.hand || 1; if (p.motion) { const k = calm ? 1 : clamp(.4 + (Math.abs(q.ax * Math.PI - p.live[0]) + Math.abs(q.ay * Math.PI / 2 - p.live[1])) * 2.5, .4, 1); p.live = [lerp(p.live[0], q.ax * Math.PI, k), lerp(p.live[1], q.ay * Math.PI / 2, k), lerp(p.live[2], q.rl || 0, k)]; } },
+    idle(s, M) { for (const [p, q] of M) if (q) T.link(p, q); }, link(p, q) { p.on = (p.pid === 'kb' || p.tp) ? 1 : q.rr ? 1 : 0; p.motion = q.rr === 1; p.hand = q.hand || 1; if (p.motion) { const k = calm ? 1 : clamp(.4 + (Math.abs(q.ax * Math.PI - p.live[0]) + Math.abs(q.ay * Math.PI / 2 - p.live[1])) * 2.5, .4, 1); p.live = [lerp(p.live[0], q.ax * Math.PI, k), lerp(p.live[1], q.ay * Math.PI / 2, k), lerp(p.live[2], q.rl || 0, k)]; } },
     step(s, dt) {
       if (s.over && s.ph === 'over') { s.pt += dt; move(s, dt); return; } s.pt += dt; if (s.big && (s.big.l -= dt) < 0) s.big = null; const b = s.ball;
       for (const p of s.ps) {

@@ -3,12 +3,12 @@
 // Everyone keeps one small "presence" object; the game reads all of them through peers()/onPeers().
 // There are two lanes. The sure lane: everything arrives, in order. The quick lane: only the newest counts, so on poor Wi-Fi
 // a lost message never holds up the ones behind it. Anything that moves takes the quick lane, and the sure one once it rests.
-(globalThis.MV ||= {}).net = 6;
+(globalThis.MV ||= {}).net = 7;
 const Net = (() => {
   const PREFIX = 'couch-arcade-v1-', STALE = 6000, MAX = 14, now = () => performance.now();
   let peer = null, mode = null, code = '', id = 'me', mine = {}, up = false, tries = 0;
   let timer = 0, lastSend = 0, sendT = 0, everJoined = false, run = 0, view = null;
-  const conns = new Map(), peerFns = [], upFns = [], aimFns = [], quickFns = [], seqs = [0, 0, 0, 0, 0, 0, 0, 0];
+  const conns = new Map(), peerFns = [], filmFns = [], upFns = [], aimFns = [], quickFns = [], seqs = [0, 0, 0, 0, 0, 0, 0, 0];
   let note = () => {}, onNewCode = () => {};
 
   const peers = () => [{ peer: id, sameTab: true, presence: mine }, ...[...conns.values()].filter(c => c.data).map(c => ({ peer: c.key, sameTab: false, presence: c.data }))];
@@ -52,6 +52,16 @@ const Net = (() => {
         else if (mode === 'host' && c.data) aimFns.forEach(f => f(c.data.pid, [...m]));
       };
     } catch {}
+    try { const f = c.link.peerConnection.createDataChannel('film', { negotiated: true, id: 78, ordered: true }); let part = ''; c.film = f; f.onmessage = e => { if (conns.get(c.key) !== c || mode !== 'join' || typeof e.data !== 'string') return; c.seen = now(); part += e.data.slice(1); if (e.data[0] === '0') { const m = part; part = ''; filmFns.forEach(g => g(m)); } }; } catch {}
+  }
+  // Phones only: the state of the game for everyone who draws it on their own phone. news: what changed, all(): everything, for a phone that is new or was too far behind.
+  // g: a phone only gets it once it has this game's files (fw in what it says). Long messages go in pieces; 0 in front is the last one.
+  function film(g, no, news, all) {
+    let whole = null; for (const c of conns.values()) {
+      const f = c.film, w = String(c.data?.fw || ''), k = no + '/' + w; if (!f || f.readyState !== 'open' || !w.startsWith(g + ':')) continue;
+      if (c.filmed === k && f.bufferedAmount > 120000) c.filmed = 0; const old = c.filmed === k; if (!old && f.bufferedAmount > 6000) continue; c.filmed = k;
+      const m = old ? news : whole ||= all(); try { for (let i = 0; i < m.length || !i; i += 15000) f.send((i + 15000 < m.length ? '1' : '0') + m.slice(i, i + 15000)); } catch { c.filmed = 0; }
+    }
   }
   const works = (c, t) => t - c.pong < 1500, sure = (c, t) => { const v = works(c, t) ? 1 : 0; if ((mine.fl || 0) !== v) { mine = { ...mine, fl: v }; queue(); } };
   const ping = (c, t, gap = 300) => { const d = c.fast; if (d && d.readyState === 'open' && t - c.ping > gap) { c.ping = t; c.out = (c.out || 0) + 1; try { d.send(new Float64Array([t])); } catch {} } };
@@ -144,11 +154,11 @@ const Net = (() => {
   }
 
   function beat() {
-    const n = now();
-    for (const c of [...conns.values()]) { if (n - c.seen > STALE) drop(c); else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
+    const n = now(), slept = n - (beat.at || n) > 2500; beat.at = n;
+    for (const c of [...conns.values()]) { if (slept) c.seen = Math.max(c.seen, n - STALE + 2600); /* this phone itself was busy: what came meanwhile is still waiting to be read */ if (n - c.seen > (mode === 'host' && c.data?.fw && !c.data.fr ? 20000 : STALE)) drop(c); /* busy building a 3D world: a little longer */ else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
     if (mode === 'join' && !conns.size && peer && peer.open && n - (beat.t || 0) > 3000) { beat.t = n; dial(); }
   }
-  function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; beat.t = now(); open(); timer = setInterval(beat, 1000); }
+  function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; beat.t = beat.at = now(); open(); timer = setInterval(beat, 1000); }
   function stop() { run++; clearInterval(timer); mode = null; for (const c of conns.values()) { try { c.link.close(); } catch {} } conns.clear(); if (peer) { try { peer.destroy(); } catch {} } peer = null; id = 'me'; setUp(false); tell(); }
   // A phone that was locked, or lost its Wi-Fi for a moment, checks at once whether the link is still alive instead of waiting to find out
   function back() {
@@ -168,7 +178,7 @@ const Net = (() => {
     async presence(p) { mine = { ...mine }; for (const k in p) { if (p[k] === null) delete mine[k]; else mine[k] = p[k]; } queue(); },
     peers,
     aim, onAim: f => { aimFns.push(f); },
-    quick, places, onQuick: f => { quickFns.push(f); }, older, seqs: () => seqs.slice(0, 5),
+    quick, places, onQuick: f => { quickFns.push(f); }, older, seqs: () => seqs.slice(), film, onFilm: f => { filmFns.push(f); },
     view: f => { view = f; },
     // The quickest round trip lately, in ms: a busy computer answers late now and then, a slow connection every time
     delay: () => first()?.low || 0,

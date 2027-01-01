@@ -85,6 +85,7 @@ Do not build your own version of any of these.
 - One gold button on a screen: what most people want next.
 - At least 46 px high. Big buttons for what you press while looking at the TV.
 - The phone must work upright and sideways.
+- **Phones only**: the home page may stand upright, a game always lies sideways and fills the screen (`self.WIDE`, `self.TALL`). Keep scores and maps clear of the thumbs (`self.THUMBS`). Open Road steers by tilting only.
 
 ## Movement and sound
 

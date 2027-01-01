@@ -1,6 +1,6 @@
 # Laro
 
-A Filipino party game console in the browser, set around the UST campus and Manila. Open it on a computer as the big screen and on phones as the controllers.
+A Filipino party game console in the browser, set around the UST campus and Manila. Open it on a TV, laptop or iPad as the big screen and use phones as the controllers. No big screen? One phone can run the game and friends join on theirs: everyone sees the game on their own phone.
 
 **Play: https://laroparty.github.io/**
 
@@ -16,7 +16,7 @@ A Filipino party game console in the browser, set around the UST campus and Mani
 - **Bonk Boxing**: 3D boxing with baseball bats for one or two. Your phone is the bat: swing left and right to hit, or chop down. Two shields: stand the phone up straight to stop side swings, or hold it sideways to stop chops. Knocked down? Shake the phone to beat the count. Three rounds against five computer rivals, or two people in split screen.
 - **Turbo Karts**: 3D kart racing on three tracks. Hold Drift and let go for a boost, drive into gifts for items, then use them. Split screen for up to eight.
 - **Airplane War Zone**: 3D dogfights over the islands with guns, missiles, flares and boost. Shoot down planes, cannons, gunboats and the whale airship. Split screen for up to eight.
-- **Open Road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores.
+- **Open Road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores. On phones only, everyone sees their own road and steers by tilting the phone.
 
 ## Weak internet
 
@@ -36,6 +36,7 @@ The look, the characters and the rules for new games are in [DESIGN.md](DESIGN.m
 | `index.html` | Lobby, phone controller, and the loader that fetches the other files when they are needed |
 | `games.js` | Name, texts and buttons of every game |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
+| `mirror.js` | Phones only: sends what changed in the game to the friends' phones, which draw it themselves |
 | `sw.js` | Keeps downloaded files for the next visit |
 | `classic.js` | Trike Rally, Jeepney Tanks and Halo-Halo Shove |
 | `party.js` | Paint Party, Pancit Trails, Hot Kamote, Kalye Soccer and Zombie Fort |

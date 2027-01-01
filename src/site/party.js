@@ -1,6 +1,6 @@
 // Five more party games. Each one has the same shape as the games in index.html:
 // init, step, rank, done, stat (phone text), hud, ready (button lit), bg (still picture), draw.
-(globalThis.MV ||= {}).party = 9;
+(globalThis.MV ||= {}).party = 10;
 const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop, say, mem, LS, L, CAST }) => {
   const C = L.C;
   const X0 = 50, X1 = 1550, Y0 = 84, Y1 = 856, INK = '#1d1a16', SUN = '#ffc917';
@@ -30,13 +30,16 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
     dab(s, p, x, y, r) {
       const c = s.pc; c.fillStyle = COL[p.ci][0]; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); s.spots?.push([x - r, y - r, x + r, y + r]);
       const a = Math.max(0, Math.floor((x - r - X0) / PC)), b = Math.min(PW - 1, Math.floor((x + r - X0) / PC)), t = Math.max(0, Math.floor((y - r - Y0) / PC)), u = Math.min(PH - 1, Math.floor((y + r - Y0) / PC));
-      for (let j = t; j <= u; j++) for (let i = a; i <= b; i++) { const dx = X0 + (i + .5) * PC - x, dy = Y0 + (j + .5) * PC - y; if (dx * dx + dy * dy > r * r) continue; const k = j * PW + i, o = s.g2[k]; if (o === p.i) continue; if (o >= 0) s.ps[o].own--; s.g2[k] = p.i; p.own++; }
+      for (let j = t; j <= u; j++) for (let i = a; i <= b; i++) { const dx = X0 + (i + .5) * PC - x, dy = Y0 + (j + .5) * PC - y; if (dx * dx + dy * dy > r * r) continue; const k = j * PW + i, o = s.g2[k]; if (o === p.i) continue; if (o >= 0) s.ps[o].own--; s.g2[k] = p.i; p.own++; } s.log?.push([p.i, Math.round(x), Math.round(y), Math.round(r)]);
     },
+    recolor(s, p) { s.spots = null; s.pc.fillStyle = COL[p.ci][0]; s.g2.forEach((o, k) => { if (o === p.i) { s.pc.beginPath(); s.pc.arc(X0 + (k % PW + .5) * PC, Y0 + (Math.floor(k / PW) + .5) * PC, 9, 0, TAU); s.pc.fill(); } }); },
+    // For phones that draw this game themselves: the whole floor once, then every dab
+    film: { out: s => Mirror.pack(s.g2), into(s, b) { Mirror.unpack(b, s.g2); s.pc.clearRect(0, 0, W, H); for (const p of s.ps) paint.recolor(s, p); }, mark(s, [i, x, y, r]) { const p = s.ps[i]; if (p) r ? paint.dab(s, p, x, y, r) : paint.recolor(s, p); } },
     at: (s, x, y) => { const i = Math.floor((x - X0) / PC), j = Math.floor((y - Y0) / PC); return i < 0 || j < 0 || i >= PW || j >= PH ? -2 : s.g2[j * PW + i]; },
     step(s, dt) {
       if (!s.gift && (s.gt -= dt) < 0) { s.gift = { x: rnd(200, 1400), y: rnd(200, 740), k: Math.random() < .5 ? 'big' : 'fast' }; }
       for (const p of s.ps) {
-        if (p.ci !== p.was) { p.was = p.ci; s.spots = null; s.pc.fillStyle = COL[p.ci][0]; s.g2.forEach((o, k) => { if (o === p.i) { s.pc.beginPath(); s.pc.arc(X0 + (k % PW + .5) * PC, Y0 + (Math.floor(k / PW) + .5) * PC, 9, 0, TAU); s.pc.fill(); } }); }
+        if (p.ci !== p.was) { p.was = p.ci; paint.recolor(s, p); s.log?.push([p.i, 0, 0, 0]); }
         p.ch = Math.min(1, p.ch + dt / (p.hk ? .8 : 4)); p.big = Math.max(0, p.big - dt); p.fast = Math.max(0, p.fast - dt); let x = p.x, y = p.y, t = p.tap;
         if (p.daze > 0) { p.daze -= dt; run(p, 0, 0, 0, 3, dt); wall(p, 30); continue; }
         if (p.bot) {
@@ -70,14 +73,17 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
   const trails = { ...Games.trails,
     init(s) { s.round = 0; s.ps.forEach(p => p.score = 0); trails.next(s); },
     next(s) {
-      s.round++; s.rt = 0; s.gap = 0; s.tie = 0; s.own = new Uint8Array(TW * TH); s.when = new Float32Array(TW * TH); s.lo ||= sheet(); s.hi ||= sheet(); for (const c of [s.lo, s.hi]) c.getContext('2d').clearRect(0, 0, W, H); s.spots = null;
+      s.round++; s.rt = 0; s.gap = 0; s.tie = 0; s.own = new Uint8Array(TW * TH); s.when = new Float32Array(TW * TH); s.lo ||= sheet(); s.hi ||= sheet(); trails.wipe(s); s.log?.push(0);
       const n = s.ps.length, off = rnd(0, TAU); s.ps.forEach((p, i) => { const a = off + i / n * TAU; Object.assign(p, { i, px: 800 + Math.cos(a) * 470, py: 470 + Math.sin(a) * 230, a: a + Math.PI + rnd(-.7, .7), out: 0, air: 0, cd: 1.2, hole: rnd(1.5, 2.6), st: 0, th: 0 }); });
     },
+    wipe(s) { for (const c of [s.lo, s.hi]) c.getContext('2d').clearRect(0, 0, W, H); s.spots = null; },
+    line(s, i, ox, oy, x, y) { const ci = s.ps[i].ci; for (const [c, w, f] of [[s.lo.getContext('2d'), 21, COL[ci][1]], [s.hi.getContext('2d'), 13, COL[ci][0]]]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(ox, oy); c.lineTo(x, y); c.stroke(); } s.spots?.push([Math.min(ox, x) - 14, Math.min(oy, y) - 11, Math.max(ox, x) + 11, Math.max(oy, y) + 16]); },
+    film: { out: s => Mirror.pack(s.own), into(s, b) { const a = Mirror.unpack(b, new Uint8Array(TW * TH)); trails.wipe(s); a.forEach((o, k) => { if (o && s.ps[o - 1]) { const x = X0 + (k % TW + .5) * TC, y = Y0 + (Math.floor(k / TW) + .5) * TC; trails.line(s, o - 1, x, y, x + .1, y); } }); s.spots = null; }, mark(s, l) { if (!l) trails.wipe(s); else if (s.ps[l[0]]) trails.line(s, ...l); } },
     cell: (s, x, y) => { const i = Math.floor((x - X0) / TC), j = Math.floor((y - Y0) / TC); return i < 0 || j < 0 || i >= TW || j >= TH ? -1 : j * TW + i; },
     hit(s, p, x, y) { const k = trails.cell(s, x, y); return k < 0 ? 2 : s.own[k] && !(s.own[k] === p.i + 1 && s.rt - s.when[k] < .32) ? 1 : 0; },
     step(s, dt) { const n = humansOut(s) ? 3 : 1; for (let i = 0; i < n; i++) trails.move(s, dt); },
     move(s, dt) {
-      s.rt += dt; const L = s.lo.getContext('2d'), U = s.hi.getContext('2d'); if (s.rt < 1.1) return; const v = Math.min(275, 185 + s.rt * 2.6);
+      s.rt += dt; if (s.rt < 1.1) return; const v = Math.min(275, 185 + s.rt * 2.6);
       if (s.gap) { s.gap += dt; if (s.gap > 1.9) { if (s.round >= TR) s.end = 1; else trails.next(s); } return; }
       for (const p of s.ps) {
         if (p.out) continue; p.cd = Math.max(0, p.cd - dt); const was = p.air; p.air = Math.max(0, p.air - dt); if (was && !p.air) burst(s, p.px, p.py, '#fff', 6, 120); let st = p.x, t = p.tap;
@@ -91,7 +97,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
         const edge = p.px < X0 + 8 || p.px > X1 - 8 || p.py < Y0 + 8 || p.py > Y1 - 8; let dead = edge; if (!dead && !p.air) for (const a of [0, .7, -.7]) if (trails.hit(s, p, p.px + Math.cos(p.a + a) * 11, p.py + Math.sin(p.a + a) * 11) === 1) dead = 1;
         if (dead && !p.hk) { p.out = .01; burst(s, p.px, p.py, COL[p.ci][0], 26, 380); s.shake = .2; say(s, 200, .35, 'sawtooth', .1, 45); for (const o of s.ps) if (!o.out) { o.score++; if (!o.bot) pop(s, '+1', o.px, o.py - 34); } continue; }
         if (p.air || p.hole < 0 || hyp(p.px - ox, p.py - oy) > 60) continue;
-        for (const [c, w, f] of [[L, 21, COL[p.ci][1]], [U, 13, COL[p.ci][0]]]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(ox, oy); c.lineTo(p.px, p.py); c.stroke(); } s.spots?.push([Math.min(ox, p.px) - 14, Math.min(oy, p.py) - 11, Math.max(ox, p.px) + 11, Math.max(oy, p.py) + 16]);
+        trails.line(s, p.i, ox, oy, p.px, p.py); s.log?.push([p.i, ...[ox, oy, p.px, p.py].map(v => Math.round(v * 10) / 10)]);
         for (let y = -7; y <= 7; y += TC) for (let x = -7; x <= 7; x += TC) if (x * x + y * y < 60) { const k = trails.cell(s, p.px + x, p.py + y); if (k >= 0 && !(s.own[k] && s.own[k] !== p.i + 1)) { s.own[k] = p.i + 1; s.when[k] = s.rt; } }
       }
       const up = s.ps.filter(p => !p.out); if (up.length > 1 && up.every(p => p.hk) && (s.tie += dt) > 14) { s.gap = .01; for (const p of up) p.score++; pop(s, 'Draw!', 800, 330, SUN); }

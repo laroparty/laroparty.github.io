@@ -1,11 +1,13 @@
 // Open road, part 1: everything a driver touches. Tilt sensor, calibration, pedals, settings.
 // Used on the phone when it steers the big screen, and by the 3D game itself when played on one device.
-(globalThis.MV ||= {}).drive = 6;
+(globalThis.MV ||= {}).drive = 7;
 const Drive = (() => {
   const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const DEF = { steer: 'tilt', sens: 1, dead: 2, smooth: 35, auto: false, assist: true, view: 'cockpit', units: 'kmh', time: 'auto', traffic: 'normal', shake: true, quality: 'auto', vol: 80 };
   const set = store.get('ca-road', DEF);
   if (self.NO_TILT) set.steer = 'touch';
+  // Phones only: everyone steers by tilting. The thumb slider is there only for a phone that gives no motion access.
+  let just = false, blocked = !!self.NO_TILT; const only = v => { just = !!v; }, by = () => just ? blocked ? 'touch' : 'tilt' : set.steer;
   const save = () => store.set('ca-road', set);
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D = 180 / Math.PI;
   const MODES = [
@@ -90,10 +92,10 @@ const Drive = (() => {
     const rel = e => { if (e && e.pointerId !== sp) return; sp = null; st.x = 0; knob.style.transform = ''; }; slide.onpointerup = slide.onpointercancel = rel;
     for (const t of ['touchstart', 'touchmove']) for (const s of ['.slide', '.gas', '.brk']) q(s).addEventListener(t, e => e.preventDefault(), { passive: false });
     q('.tools').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { b.blur(); onCmd(b.dataset.c); } };
-    const useTilt = () => set.steer === 'tilt' && tilt.ready && !self.NO_TILT;
+    const useTilt = () => by() === 'tilt' && tilt.ready && !self.NO_TILT;
     return {
       get() { const t = useTilt(), x = t ? tiltSteer() : st.x; q('.mini i').style.left = 50 + x * 46 + '%'; return { x, b: st.brk, g: st.brk ? 0 : st.gas || (set.auto ? 1 : 0) }; },
-      mode() { const t = useTilt(); root.classList.toggle('tilt', t); root.classList.toggle('touch', !t); q('[data-c=centre]').hidden = !t; q('.gas').textContent = set.auto ? 'Gas (auto)' : 'Gas'; },
+      mode() { const t = useTilt() || just && !blocked; root.classList.toggle('tilt', t); root.classList.toggle('touch', !t); q('[data-c=centre]').hidden = !t; q('.gas').textContent = set.auto ? 'Gas (auto)' : 'Gas'; },
       tools(list) { for (const b of el.querySelectorAll('.tools button')) if (b.dataset.c !== 'centre') b.hidden = !list.includes(b.dataset.c); },
       rest() { st.gas = st.brk = 0; rel(); for (const p of el.querySelectorAll('.ped')) p.classList.remove('on'); }
     };
@@ -107,7 +109,7 @@ const Drive = (() => {
   }
   const btn = (c, t, lite) => `<button data-c="${c}"${lite ? ' class="lite"' : ''}>${t}</button>`;
   const html = {
-    menu: (o = {}) => `<div class="top"><h2>Open Road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.filter(m => !m.split || o.split === 1).map(m => `<button class="mode${m.split ? ' wide' : ''}" data-c="${m.id === 'trial' ? 'courses' : m.id === 'race' ? 'courses:race' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next || o.split === 0 || o.split === 1 ? `<div class="row">${o.split === 1 ? btn('split', 'One at a time', 1) : o.split === 0 ? btn('split', 'Race together', 1) : ''}${o.next ? btn('next', o.split === 1 ? 'Swap players' : 'Change driver', 1) : ''}</div>` : ''}`,
+    menu: (o = {}) => `<div class="top"><h2>Open Road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.filter(m => !m.split || o.split === 1).map(m => `<button class="mode${m.split ? ' wide' : ''}" data-c="${m.id === 'trial' ? 'courses' : m.id === 'race' ? 'courses:race' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next || o.split === 0 || o.split === 1 ? `<div class="row">${o.split === 1 ? o.po ? '' : btn('split', 'One at a time', 1) : o.split === 0 ? btn('split', 'Race together', 1) : ''}${o.next ? btn('next', o.split === 1 ? 'Swap players' : 'Change driver', 1) : ''}</div>` : ''}`,
     courses: (o = {}) => `<div class="top"><h2>${o.race ? 'Race' : 'Time trial'}</h2>${btn('modes', 'Back', 1)}</div><div class="modes">${COURSES.map(c => `<button class="mode" data-c="start:${o.race ? 'race' : 'trial'}:${c.id}"><b>${c.name}</b><span>${(c.len / 1000).toFixed(1)} km</span>${!o.race && o.best?.[c.id] ? `<em>${o.best[c.id]}</em>` : ''}</button>`).join('')}</div>`,
     pause: () => `<h2>Paused</h2><div class="row">${btn('resume', 'Resume')}${btn('restart', 'Restart', 1)}${btn('settings', 'Settings', 1)}${btn('modes', 'Change mode', 1)}${btn('exit', 'Exit', 1)}</div>`
   };
@@ -118,7 +120,7 @@ const Drive = (() => {
       chk = (k, t) => `<label class="chk"><input type="checkbox" id="s-${k}"${set[k] ? ' checked' : ''}>${t}</label>`;
     const F = { sens: v => (+v).toFixed(1) + '×', dead: v => v + '°', smooth: v => v + '%', vol: v => v + '%' };
     const p = panel(root, `<div class="top"><h2>Settings</h2>${btn('done', 'Done')}</div><div class="set"><h3>Controls</h3>
-     ${where !== 'pc' ? sel('steer', 'Steering', { tilt: 'Tilt the phone', touch: 'Slide with your thumb' }) + rng('sens', 'Tilt sensitivity', .5, 2.5, .1, F.sens) + rng('dead', 'Tilt dead zone', 0, 10, .5, F.dead) + rng('smooth', 'Tilt smoothing', 0, 100, 5, F.smooth) : '<p style="grid-column:1/-1">Arrow keys or WASD to drive, Space for the handbrake, V to change the camera, P to pause, R to restart.</p>'}
+     ${where !== 'pc' ? (just ? '' : sel('steer', 'Steering', { tilt: 'Tilt the phone', touch: 'Slide with your thumb' })) + rng('sens', 'Tilt sensitivity', .5, 2.5, .1, F.sens) + rng('dead', 'Tilt dead zone', 0, 10, .5, F.dead) + rng('smooth', 'Tilt smoothing', 0, 100, 5, F.smooth) : '<p style="grid-column:1/-1">Arrow keys or WASD to drive, Space for the handbrake, V to change the camera, P to pause, R to restart.</p>'}
      ${chk('auto', 'Accelerate automatically')}${where !== 'phone' ? chk('assist', 'Steering help on curves') : ''}
      ${where !== 'phone' ? '<h3>Road and picture</h3>' + sel('view', 'Camera', { cockpit: 'First person, driver\u2019s seat', chase: 'Third person, behind the car' }) + sel('units', 'Speed in', { kmh: 'km/h', mph: 'mph' }) + sel('time', 'Time of day', { auto: 'Set by the mode', day: 'Day', sunset: 'Sunset', night: 'Night' }) + sel('traffic', 'Free drive traffic', { off: 'None', light: 'Light', normal: 'Normal', heavy: 'Heavy' }) + sel('quality', 'Picture quality', { auto: 'Automatic', high: 'High', low: 'Low (smoother)' }) + rng('vol', 'Volume', 0, 100, 5, F.vol) + chk('shake', 'Camera shake') : ''}</div>`, c => { if (c === 'done') { p.remove(); done(); } });
     p.oninput = p.onchange = e => { const k = e.target.id.slice(2); if (!(k in DEF)) return; set[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; const o = p.querySelector('#o-' + k); if (o) o.textContent = F[k](set[k]); save(); };
@@ -127,21 +129,21 @@ const Drive = (() => {
 
   // Before a run: ask for the sensor, find how the player naturally holds the phone, let them test it.
   // Resolves true to start, false if they backed out.
-  function prepare(root) {
-    if (set.steer !== 'tilt') return Promise.resolve(true);
+  function prepare(root, go = 'Start') {
+    if (by() !== 'tilt') return Promise.resolve(true);
     const permission = ask(); // no await before this line: it needs the tap
     return new Promise(res => {
       const end = v => { cancelAnimationFrame(raf); p.remove(); res(v); }; let raf = 0;
       const p = panel(root, `<div class="top"><h2 id="c-t">Checking tilt…</h2>${btn('back', 'Back', 1)}</div><div class="cal"><div>${WHEEL}</div><div style="display:grid;gap:10px"><p id="c-p">If your phone asks, allow motion access.</p>
         <div class="gauge" id="c-g"><div class="dz"></div><div class="n"></div><div class="d"></div></div><div class="bar"><i id="c-b"></i></div>
-        <div class="row"><button data-c="go" disabled>Start</button>${btn('set', 'Set centre here', 1)}${btn('touch', 'Use touch instead', 1)}</div></div></div>`, c => {
-        if (c === 'back') end(false); if (c === 'go') { save(); end(true); } if (c === 'touch') { set.steer = 'touch'; save(); end(true); }
+        <div class="row"><button data-c="go" disabled>${go}</button>${btn('set', 'Set centre here', 1)}${btn('touch', 'Use touch instead', 1)}</div></div></div>`, c => {
+        if (c === 'back') end(false); if (c === 'go') { save(); end(true); } if (c === 'touch') { if (just) blocked = true; else { set.steer = 'touch'; save(); } end(true); }
         if (c === 'set' && centre()) { auto = true; still = 1; done(); } });
-      const $ = s => p.querySelector(s); let still = 0, auto = false, last = performance.now(), began = 0;
+      const $ = s => p.querySelector(s); if (just) $('[data-c=touch]').hidden = true; let still = 0, auto = false, last = performance.now(), began = 0;
       const done = () => { $('#c-t').textContent = 'Centre set'; $('#c-p').textContent = 'Tilt left and right to test it. You can recalibrate any time while driving.'; $('[data-c=go]').disabled = false; };
       permission.then(k => {
         if (!p.isConnected) return;
-        if (k !== 'ok') { $('#c-t').textContent = 'Tilt isn’t available'; $('#c-p').textContent = WHY[k]; $('[data-c=go]').hidden = $('[data-c=set]').hidden = true; $('.gauge').hidden = $('.bar').hidden = true; const t = $('[data-c=touch]'); t.className = ''; t.textContent = 'Use touch steering'; return; }
+        if (k !== 'ok') { $('#c-t').textContent = 'Tilt isn’t available'; $('#c-p').textContent = WHY[k]; $('[data-c=go]').hidden = $('[data-c=set]').hidden = true; $('.gauge').hidden = $('.bar').hidden = true; const t = $('[data-c=touch]'); t.hidden = false; t.className = ''; t.textContent = 'Use touch steering'; return; }
         $('#c-t').textContent = 'Hold it like a wheel'; $('#c-p').textContent = 'Hold your phone sideways, however feels natural, and keep still for a moment.'; tilt.ready = false; began = performance.now();
         const loop = n => { if (!p.isConnected) return end(false); raf = requestAnimationFrame(loop); const dt = Math.min(.1, (n - last) / 1000); last = n;
           if (!auto) { const r = recent(500); still = r && n - began > 500 && r.n > 3 && r.spread < 2.5 ? Math.min(1, still + dt / .9) : 0; if (r) tilt.neutral = r.mean; if (still >= 1) { auto = true; centre(); done(); } }
@@ -155,34 +157,39 @@ const Drive = (() => {
 
   /* ---------- phone as the wheel for the big screen ---------- */
   // cmd(text) sends a command, input([steer, gas, brake]) sends the controls.
-  function pad(cmd, input, secret) {
-    const root = document.createElement('div'); root.className = 'dr wide pad'; document.body.append(root);
+  function pad(cmd, input, secret, glass) { // glass: only the pedals and buttons, over this phone's own picture of the road
+    just = !!glass; // with a TV, a phone may choose again
+    const root = document.createElement('div'); root.className = 'dr wide pad' + (glass ? ' glass' : ''); document.body.append(root);
     root.innerHTML = `<div class="stat"></div><div class="face"><div>${WHEEL}<p><span>0</span><small>km/h</small></p></div></div>`;
     { let n = 0, t = 0; const f = root.querySelector('.face>div'); f.style.pointerEvents = 'auto'; f.onclick = () => { const w = performance.now(); n = w - t < 700 ? n + 1 : 1; t = w; if (n === 5) { n = 0; secret?.(); } }; }
     let ph = '', rd = {}, raf = 0, sent = '', busy = false, dead = false, boss = true;
     const q = s => root.querySelector(s), onCmd = async c => {
       if (busy) return;
       if (c === 'centre') { if (centre()) toast(root, 'Centre set', 1); return; }
-      if (c === 'ready') { landscape(); busy = true; await prepare(root); busy = false; if (dead) return; ctl.mode(); ph = ''; update(rd); return; }
+      if (c === 'ready') { landscape(); busy = true; await prepare(root, 'Done'); busy = false; if (dead) return; ctl.mode(); ph = ''; update(rd); return; }
       if (c === 'settings') { if (boss && (ph === 'run' || ph === 'count')) cmd('pause'); busy = true; settings(root, 'phone', () => { busy = false; ctl.mode(); ph = ''; update(rd); }); return; }
       if (c.startsWith('courses')) return void panel(root, html.courses({ race: c === 'courses:race' }), onCmd);
       if (c === 'modes' && ph === 'menu') return void panel(root, html.menu(menuOpt()), onCmd);
       if (c.startsWith('start:')) { landscape(); busy = true; const ok = await prepare(root); busy = false; if (dead) return; ctl.mode(); if (ok) { cmd(c); panel(root, `<p>Get ready…</p>`, () => {}, 1); setTimeout(() => { if (!dead && ph === 'menu' && !busy) { ph = ''; update(rd); } }, 4000); } else { ph = ''; update(rd); } return; }
       cmd(c); };
-    const ctl = controls(root, onCmd); ctl.mode(); const re = () => fit(root); re(); addEventListener('resize', re);
+    const ctl = controls(root, onCmd); ctl.mode();
+    // Not set up before the race started: one tap does it (an iPhone only asks for permission from a tap)
+    const late = document.createElement('button'); late.className = 'tiltgo'; late.hidden = true; late.textContent = 'Tap here to steer by tilting'; root.append(late);
+    late.onclick = async () => { late.textContent = 'One moment…'; const k = await ask(); if (k === 'ok') { await new Promise(r => setTimeout(r, 350)); if (centre()) toast(root, 'Tilt your phone to steer', 1); } else { blocked = true; toast(root, 'This phone gives no motion access. Slide to steer.', 1); } late.hidden = true; late.textContent = 'Tap here to steer by tilting'; ctl.mode(); };
+    const re = () => fit(root); re(); addEventListener('resize', re);
     const loop = () => { raf = requestAnimationFrame(loop); const i = ctl.get(), on = ph === 'run' || ph === 'count', a = on && !busy ? [Math.round(i.x * 100) / 100, i.g, i.b] : [0, 0, 0], j = a.join(); q('.face .w').setAttribute('transform', `rotate(${i.x * 100} 100 100)`); if (j !== sent) { sent = j; input(a); } }; loop();
     let seen = ''; const menuOpt = () => ({ next: rd.next, split: rd.split === 0 || rd.split === 1 ? rd.split : undefined, note: rd.n > 1 ? (rd.n | 0) + ' players race together in split screen.' : '' });
     function update(d) {
       rd = d; q('.face span').textContent = d.sp | 0; q('.face small').textContent = d.un === 'mph' ? 'mph' : 'km/h'; q('.stat').textContent = String(d.tx || '').slice(0, 60);
-      const lead = d.boss !== 0, run = d.ph === 'run' || d.ph === 'count'; if (busy && !boss && run) { if (tilt.up && set.steer === 'tilt' && !tilt.ready) centre(); panel(root, ''); busy = false; ctl.mode(); ph = ''; }
-      const key = lead ? d.n + '/' + d.split : ''; if (busy || d.ph === ph && lead === boss && (ph !== 'menu' || key === seen)) return; ph = d.ph; boss = lead; seen = key; root.classList.toggle('nopedals', !run); ctl.tools(run ? boss ? ['view', 'pause', 'restart', 'settings', 'exit'] : ['view'] : []); if (!run) ctl.rest();
-      if (!boss && !run) { const p = panel(root, `<h2></h2><p class="m"></p><p class="b"></p><div class="row">${ph === 'menu' && !self.NO_TILT && set.steer === 'tilt' ? btn('ready', tilt.ready ? 'Set up tilt again' : 'Set up tilt steering') : ''}${btn('settings', 'Steering settings', 1)}</div>`, onCmd, 1), who = String(d.bn || 'Player 1').slice(0, 10);
-        p.querySelector('h2').textContent = ph === 'menu' ? 'You\u2019re in the race' : ph === 'pause' ? 'Paused' : ph === 'over' ? String(d.rt || 'Race over').slice(0, 40) : 'Building the road…'; p.querySelector('.m').textContent = ph === 'over' ? String(d.rs || '').slice(0, 90) : ph === 'menu' ? 'Find your name on the big screen to see your part of it.' : ''; p.querySelector('.b').textContent = ph === 'load' ? '' : who + (ph === 'menu' ? ' is picking the road.' : ' chooses what\u2019s next.'); return; }
+      const lead = d.boss !== 0, run = d.ph === 'run' || d.ph === 'count'; if (busy && !boss && run) { if (tilt.up && by() === 'tilt' && !tilt.ready) centre(); panel(root, ''); busy = false; ctl.mode(); ph = ''; }
+      const key = lead ? d.n + '/' + d.split : ''; if (busy || d.ph === ph && lead === boss && (ph !== 'menu' || key === seen)) return; ph = d.ph; boss = lead; seen = key; root.classList.toggle('nopedals', !run); late.hidden = !run || !just || blocked || tilt.ready; ctl.tools(run ? boss ? ['view', 'pause', 'restart', 'settings', 'exit'] : d.po ? ['view', 'pause'] : ['view'] : []); if (!run) ctl.rest();
+      if (!boss && !run) { const p = panel(root, `<h2></h2><p class="m"></p><p class="b"></p><div class="row">${ph === 'menu' && !self.NO_TILT && by() === 'tilt' ? btn('ready', tilt.ready ? 'Set up tilt again' : 'Set up tilt steering') : ''}${btn('settings', 'Steering settings', 1)}${d.po && ph === 'pause' ? btn('resume', 'Resume') : ''}</div>`, onCmd, 1), who = String(d.bn || 'Player 1').slice(0, 10);
+        p.querySelector('h2').textContent = ph === 'menu' ? 'You\u2019re in the race' : ph === 'pause' ? 'Paused' : ph === 'over' ? String(d.rt || 'Race over').slice(0, 40) : 'Building the road…'; p.querySelector('.m').textContent = ph === 'over' ? String(d.rs || '').slice(0, 90) : ph === 'menu' ? d.po ? by() === 'tilt' ? tilt.ready ? 'Tilt is ready. Hold your phone sideways and turn it like a wheel.' : 'You steer by tilting your phone. Set it up before the race.' : 'The road opens right here on your phone.' : 'Find your name on the big screen to see your part of it.' : ''; p.querySelector('.b').textContent = ph === 'load' ? '' : who + (ph === 'menu' ? ' is picking the road.' : ' chooses what\u2019s next.'); return; }
       if (ph === 'load') panel(root, '<h2>Building the road…</h2>', () => {}, 1); else if (ph === 'menu') panel(root, html.menu(menuOpt()), onCmd); else if (ph === 'pause') panel(root, html.pause(), onCmd, 1);
       else if (ph === 'over') { const p = panel(root, `<h2></h2><p></p><div class="row">${btn('restart', 'Drive again')}${btn('modes', 'Change mode', 1)}${d.next ? btn('next', d.n > 1 ? 'Swap players' : 'Next driver', 1) : ''}${btn('exit', 'Exit', 1)}</div>`, onCmd, 1); p.querySelector('h2').textContent = String(d.rt || '').slice(0, 40); p.querySelector('p').textContent = String(d.rs || '').slice(0, 90); }
       else panel(root, '');
     }
     return { update, close() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', re); input([0, 0, 0]); root.remove(); } };
   }
-  return { set, save, store, MODES, COURSES, html, panel, btn, settings, prepare, controls, toast, fit, centre, landscape, pad, tilt, raw, clamp };
+  return { only, set, save, store, MODES, COURSES, html, panel, btn, settings, prepare, controls, toast, fit, centre, landscape, pad, tilt, raw, clamp };
 })();
