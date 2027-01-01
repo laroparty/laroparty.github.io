@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 5;
+(globalThis.MV ||= {}).games = 6;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -60,6 +60,7 @@ const Games = (() => {
     trails: { name: 'Pancit Trails', how: 'Never touch a noodle on the bilao. Jump when trapped. Outlast the rest.', btn: 'Jump', ctl: 'steer', bgc: '#1b4e3e', hold: 1 },
     potato: { name: 'Hot Kamote', how: 'Pass the kamote before it blows up the carinderia. Last one standing wins.', btn: 'Dash', ctl: 'stick', bgc: '#f0d6a8', hold: 1 },
     soccer: { name: 'Kalye Soccer', how: 'Street football, two teams, one ball. Bump it or kick it. First to 5 goals wins.', goal: 5, btn: 'Kick', ctl: 'stick', bgc: '#585266', hold: 1, even: 1 },
+    suntukan: { name: 'Suntukan sa Kanto', how: 'One on one on the corner. Punch, kick, block, and throw a flying tsinelas.', img: 'fight', btn: 'Punch', ctl: 'stick', bgc: '#3b2b5c', hold: 1, board: 1, fight: 1, fill: 2, acts: [['kick', 'Kick', 'K'], ['spec', 'Special', 'L']], modes: [['one', 'One on one', 'With three or more, the winner stays'], ['war', 'Campus Battle', 'Two campus teams, up to four each']], keys: 'A and D to walk, W to jump, S to duck. Walk away to block. J punches, K kicks, L is your special', touch: 'Left thumb moves, away from your rival blocks. Punch, Kick and Special on the right' },
     fort: {
       name: 'Zombie Fort', how: 'It\u2019s hell week. Hold the Arch of the Centuries with guns, walls and turrets.', btn: 'Fire', ctl: 'stick', bgc: '#285e4e', hold: 1, aim: 1, acts: [['shop', 'Shop', 'B'], ['nade', 'Grenade', 'E'], ['mend', 'Mend wall', 'Q']], keys: 'WASD to move, mouse or space to fire, B for the shop',
       shop, kick: o => { const g = GUNS[o?.[1]] || GUNS[0]; return [Math.max(.1, g[2]), g[2] > .2 ? 30 : 16]; }, table: { GUNS, GUNC, WALLS, WALLC, KEEP, ARMC, TURC, ZAPC }
@@ -82,6 +83,7 @@ const Games = (() => {
     trails: ['casual', 'noodle', 'A bilao of pancit', ['Steer left and right, you never stop', 'Don\u2019t touch any noodle', 'Jump over one when you are trapped']],
     potato: ['casual', 'potato', 'A carinderia on P. Noval', ['Run from whoever holds the kamote', 'Bump into someone to pass it on', 'Don\u2019t hold it when it blows']],
     soccer: ['casual', 'soccer', 'A street off Dapitan', ['Run with the stick', 'Bump the ball or kick it', 'First team to 5 goals wins']],
+    suntukan: ['casual', 'fist', 'A street corner near you', ['Move with the stick, step back to block', 'Punch, Kick and Special do the rest', 'Fill the bar, then Special is your Super']],
     fort: ['casual', 'zombie', 'The Arch of the Centuries', ['Walk with the stick, drag Fire to aim', 'Spend your points in the shop', 'Keep the Arch standing']]
   };
   all.bang.team = all.fort.team = 1; // team: everyone wins or loses together

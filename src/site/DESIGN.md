@@ -107,3 +107,12 @@ Do not build your own version of any of these.
 - [ ] Works with Less motion and Big names and scores switched on
 - [ ] Saved progress from older versions still opens
 - [ ] Card picture made from the real game, 960 × 540 and 480 × 270
+
+## Campuses
+Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman (maroon, lantern star), Katipunan (blue, church roof), Taft (green, train), Barkada (purple, friends). They carry the names of their areas. Never draw a real school's seal, logo, mascot or statue.
+- The mark always stands next to the colour, so nobody has to tell colours apart.
+- Buildings, signs and colours for a hosted game are in `venue.js`. España has no theme of its own: it is the original drawing.
+- The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
+
+## Fights
+Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. Every move has a wind-up you can see, and every special is food, gossip or a slipper.
