@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || !u.href.startsWith(self.registration.scope)) return;
   e.respondWith(e.request.mode === 'navigate' ? page(e, u) : file(e, u));
 });
-self.addEventListener('message', e => { if (e.data?.have) e.waitUntil(keep(e.data).catch(() => {})); });
+self.addEventListener('message', e => { if (e.data?.have) e.waitUntil(keep(e.data).then(w => { if (w) e.source?.postMessage({ whole: 1 }); }).catch(() => {})); });
 
 async function page(e, u) {
   const c = await caches.open(CACHE), kept = await c.match(PAGE), asked = u.searchParams.get('u'); // ?u: the page knows that there is a newer version, so that is worth waiting for
@@ -42,4 +42,5 @@ async function keep({ v, have, all }) {
   if (!all && await c.match(PAGE)) return;
   const n = await c.match(NEXT) || await fetch(PAGE); if (!n.ok || !(await n.clone().text()).includes('VER=' + v + ',')) return; await c.put(PAGE, n); await c.delete(NEXT);
   if (all) for (const q of await c.keys()) { const u = new URL(q.url); if (numbered(u) && mine.some(m => m.pathname === u.pathname && m.href !== u.href)) await c.delete(q); }
+  return !!all;
 }

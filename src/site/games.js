@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 12;
+(globalThis.MV ||= {}).games = 13;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -127,7 +127,7 @@ const Games = (() => {
     fort: ['casual', 'zombie', 'The Arch of the Centuries', ['Walk with the stick, drag Fire to aim', 'Spend your points in the shop', 'Keep the Arch standing']]
   };
   all.bang.team = all.fort.team = 1; // team: everyone wins or loses together
-  for (const k in all) { const [kind, icon, where, steps] = INFO[k]; Object.assign(all[k], { kind, icon, where, steps }); }
+  for (const k in all) { const [kind, icon, where, steps] = INFO[k]; const o = Object.assign(all[k], { kind, icon, where, steps }); o.ph = o.point ? 'Pointer' : o.swing || o.dances || o.fps ? 'Motion' : ''; /* what the phone is, for the small tags on the cards */ }
   return all;
 })();
 if (typeof module === 'object') module.exports = Games;

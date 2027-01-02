@@ -156,3 +156,8 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 - It remembers the colour of everybody's shirt (24 numbers a person, read in mp/work.js) to tell people apart after they cross or come back. When two shirts look alike it says so and goes by position. Colours are forgotten when the camera goes off.
 - Siopao is the mascot to protect. It has no school, and paint is the worst that happens to it.
 - Games that can use it are in Body Play (`cam: 1`, kind `cam` in `games.js`) and have a small cream badge with a camera on their card.
+
+## Small signs on the home page (6.1.1)
+Cards say how a game is played with `howTags` in `index.html`: Camera (the big screen's camera sees you), Pointer (you aim with the phone), Motion (you move the phone). They come from `cam`, `point`, `swing`, `dances` and `fps` in `games.js`. Two tags on one card are icons only.
+"Plays offline too" shows once `sw.js` says that every file is kept. Only the computer itself works without internet: joining with phones needs it.
+"Support us" (`GIVE` in `index.html`): an empty list hides the button. The QR code is a picture without the account holder's details around it.
