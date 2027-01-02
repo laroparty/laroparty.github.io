@@ -1,6 +1,6 @@
 // The winner picture: a "Congratulations!" tarpaulin over the street, with the barkada standing under it. Drawn on the device itself, saved or sent only by whoever taps the button.
 // o: { m: 0 somebody won, 1 a draw, 2 the team lost, g: game, gn: its name, r: result in words, s: a number to pick the jokes with, c: [[name, character, campus, computer]], o: the others, the same way }
-(globalThis.MV ||= {}).poster = 2;
+(globalThis.MV ||= {}).poster = 3;
 const Poster = ({ TAU, CAST, CAM, L }) => {
   const W = 1080, H = 1350, { C, ink, flat, line, place, star, seed } = L, INK = '#1d1a16', CREAM = '#fff6e0', GOLD = '#ffc917', SHOW = '"Lilita One",Figtree,sans-serif', READ = 'Figtree,sans-serif';
   // A degree for every game. Warm, never about a person
@@ -8,7 +8,7 @@ const Poster = ({ TAU, CAST, CAM, L }) => {
     grim: ['BS in Staying Alive, major in multiple choice', 'Passed with no sleep and three coffees'], quack: ['BS in Acting Normal, major in side-eye', 'AB Chismis, field work completed'],
     bang: ['BS in Merienda Defense, major in pie', 'Zero pies on the face. Almost'], pixel: ['BS in Computer Shop, five hours, no break', 'Doctor of Pixels, still has ten pesos left'],
     dance: ['BS in Sayaw, major in freezing', 'Could not be moved. We tried'],
-    bowl: ['BS in Pagulong, major in strikes', 'The pins have asked for a transfer'], splat: ['BS in Tago, major in paint', 'Laundry degree, to be finished this weekend'],
+    bowl: ['BS in Pagulong, major in strikes', 'The pins have asked for a transfer'], clash: ['BS in Parol, major in lights', 'Knows every building, and every hedge'], splat: ['BS in Tago, major in paint', 'Laundry degree, to be finished this weekend'],
     tennis: ['BS in Hampas, major in sunny weather', 'The ball would like a word'], bonk: ['BS in Bonking, with high honks', 'Doctor of Bonk, licensed in all barangays'],
     itaga: ['BS in Hiwa, major in stone', 'Itinaga sa bato, so it must be true'], turbo: ['BS in Overtaking, major in drift', 'Licensed to go beep beep'],
     planes: ['BS in Lipad, major in loops', 'Never failed a landing. Never tried one'], kart: ['BS in Tricycle, major in left turns', 'Special trip, no extra charge'],

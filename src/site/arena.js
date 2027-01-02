@@ -1,6 +1,6 @@
 // Two 3D party games with split screen: Turbo karts and Airplane war zone.
 // Same shape as the games in party.js. The rules run without any 3D, so a computer without WebGL gets a flat map instead.
-(globalThis.MV ||= {}).arena = 14;
+(globalThis.MV ||= {}).arena = 15;
 const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font, ord, three, calm, CAST }) => {
   const INK = '#1d1a16', SUN = '#ffc917', hyp = Math.hypot, by = (s, f) => [...s.ps].sort(f), mod = (a, n) => (a % n + n) % n, lerp = (a, b, t) => a + (b - a) * t;
   const seeded = q => () => (q = q * 16807 % 2147483647) / 2147483647;
@@ -369,5 +369,5 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
     } };
   // Merienda Trouble, tennis and Bonk Boxing live in their own files and borrow this toolbox
   const kit = () => ({ T, puffy, ball, tube, cone, toy, inked, join, smile, soft, heart, cloudy, many, drift, drawn, dot, lie, cover, sky, puffs, pool, paintMat, PALM, BROLLY, FAN: places().FAN, P3: places(), LIGHT, CAST, COL, TAU, INK, SUN, LINE, BLUSH, lerp, seeded, rnd, clamp, calm });
-  return { turbo, planes, tools: { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, spot, inside, INK, SUN, kit, CAST } };
+  return { turbo, planes, tools: { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, spot, inside, rects, INK, SUN, kit, CAST } };
 };

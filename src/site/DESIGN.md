@@ -132,11 +132,11 @@ Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. T
 ## Stop Dance
 `dance.js` has the rules and the stage, `groove.js` turns a phone, a finger or the keys into dancing, `body.js` does the same for the camera. `dances: 1` in `games.js`.
 
-- One lead dancer on a box in the middle shows the move, and its name and how to do it stand above in words. Six moves, each with a Filipino name: `MOVES` in `games.js`. A new one needs a pose in `dance.js`, a rule in `follows()` in `body.js`, and a way (side, up, round).
-- Three ways to be out: moving in the freeze, not dancing, and missing the moves until the meter is empty. One missed move is never the end. The word over a dancer says which it is.
+- One lead dancer on a box in the middle shows the move, and its name and how to do it stand above in words. Twelve moves, each with a Filipino name: `MOVES` in `games.js`. None of the last five comes back. A new one needs a pose in `dance.js`, a rule in `follows()` in `body.js`, and a way (side, up, round, diag). `build/movesim.js` shows whether the camera and the phone can tell it from the others.
+- Three ways to be out: moving in the freeze, not dancing, and missing the moves until the meter is empty. One missed move is never the end, and everybody has one extra chance, the heart over their head. The word over a dancer says which it is.
 - It must work with the sound off: gold and purple while the music plays, ice blue when it stops, and a big word for both.
 - Be generous. Somebody who stops within half a second is never out, a new move has more than a second and a half to catch up, and who leaves the picture is asked back first.
-- The four songs in `tunes.js` are our own. Songs that players pick stay on their device.
+- Fifteen rounds at most, and a new song every round. The eight songs in `tunes.js` are our own: no melody, words or name of a known song. Songs that players pick stay on their device.
 
 ## Games seen through your own eyes
 
@@ -146,6 +146,16 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 - Middle of the picture stays free: cross, paint left and shields at the bottom, map top left, score top middle.
 - Turning the phone always has a thumb next to it that does the same. Ask about motion once, in one sentence.
 - On campus: covers are air cushions, jeepneys and carts in the colours of the campus, never logos or statues.
+
+### The big paint battle (6.2)
+
+Bakbakan sa Campus: `clash.js` has the four maps, the blasters and Light the Parol, `splat.js` the rules and the picture. `go: 1` in `games.js`.
+
+- The big screen shows what the players see: one picture for one player, shared fairly for more (`rects` in `splat.js`). The phone is the pointer (`aim.js`), the left thumb walks, and each thing the body can do has a button too.
+- With the camera: step closer to walk on, step back to stop, step aside, jump, bend the knees **deep** to duck, lean to peek, both hands up for the payong. Bending a little does nothing, so nobody ducks by accident.
+- Maps follow the real grounds, made much smaller: the gate, the hall, the oval, the field and the train are where a student looks for them. They carry the names of the areas. No school names, seals, logos or statues. The shapes come from OpenStreetMap, so the About page names it.
+- Every wall is the same height for everybody, and every place has at least two ways in. Chest-high things are safe when you duck, and low ones can be jumped on.
+- Paint only, here too. The giant parol is a lantern that is lit or put out, never anything that could hurt somebody.
 
 ### The camera of the big screen
 
@@ -175,4 +185,14 @@ Cards say how a game is played with `howTags` in `index.html`: Camera (the big s
 - The phone says so when it is on the long way round, and how long the delay is (`lineSay` in `index.html`).
 - Each link has its own random place and key. They travel with the introduction, so the message services only see scrambled data.
 - These services are free, public and mostly far away: no promise, and never as quick as the same Wi-Fi. A relay of our own (`self.RELAY`, TURN) is better when there is one.
-- Tests: `build/roadsim.js` plays hours of trouble within a minute with the real code and a made-up clock. `build/farround.sh` runs everything about joining and staying in, on the same and on different networks. Before a release it runs three times.
+- Tests: `build/roadsim.js` plays hours of trouble within a minute with the real code and a made-up clock. `build/farround.sh` runs everything about joining and staying in, on the same and on different networks. Before a release it runs three times. A test only counts as passed when it ended with 0: one that never started says nothing at all. First ports stay below 31500, higher ones are handed out to outgoing connections.
+
+### The own player at once (6.2)
+
+- On phones only, a friend's phone draws a game that another phone runs, so everything there is late by the way there and back. On a long way (over about 0.13 seconds) the friend's phone carries the game on for itself (`leader()` in `mirror.js`): it copies each state that comes, plays it forward with the thumbs since then, and draws only the own player, the own shots and, in soccer, the ball near the own player from that copy. Everybody else is drawn as the first phone has them.
+- The first phone decides everything: hits, points and who is out. The copy makes no sound, keeps nothing and is thrown away at the next state. What differs fades within about a tenth of a second.
+- `lead` in `games.js` says for each game which numbers of the player it is about. A game without it (quiz, motion, fighting) works as before. On the same Wi-Fi it is never on.
+- It switches itself off for the match when a copy takes too long or makes an error, and it waits when nothing came for 1.3 seconds.
+- Open Road does the same with its own laws (`mine1()` in `road.js`): where the race has the own car is held against where this phone had it at that very moment, not against where it is now. The other cars are drawn as far ahead as their speed takes them.
+- When something is missing (`torn`) the phone asks for everything anew, and a race in Open Road goes on without being built again.
+- Tests: `build/leadsim.js` (all games, without a browser), `build/leadplay.js` and `build/leadroad.js` (real browsers).

@@ -1,6 +1,6 @@
 // Five more party games. Each one has the same shape as the games in index.html:
 // init, step, rank, done, stat (phone text), hud, ready (button lit), bg (still picture), draw.
-(globalThis.MV ||= {}).party = 12;
+(globalThis.MV ||= {}).party = 13;
 const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop, say, mem, LS, L, CAST }) => {
   const C = L.C;
   const X0 = 50, X1 = 1550, Y0 = 84, Y1 = 856, INK = '#1d1a16', SUN = '#ffc917';
@@ -63,6 +63,8 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
     },
     sheet: (s, back) => floor(s, back, c => c.drawImage(s.cv, 0, 0)),
     draw(c, s) {
+      // the paint under the own brush, where this phone is ahead of it
+      for (const p of s.ps) if (p.path?.length > 1 && !(p.daze > 0) && hyp(p.path[0].px - p.px, p.path[0].py - p.py) < 300) { c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip(); c.strokeStyle = COL[p.ci][0]; c.lineWidth = p.big || p.hk ? 120 : 68; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.path.forEach((q, i) => i ? c.lineTo(q.px, q.py + 8) : c.moveTo(q.px, q.py + 8)); c.stroke(); c.restore(); }
       if (s.gift) { const g = s.gift, b = Math.sin(s.t * 5) * 4; c.fillStyle = '#0002'; c.beginPath(); c.ellipse(g.x, g.y + 34, 26, 8, 0, 0, TAU); c.fill(); c.save(); c.translate(g.x, g.y + b); L.star(c, 0, 0, 42, C.cream, 0, 5); rr(c, -26, -20, 52, 46, 12, INK); rr(c, -21, -15, 42, 36, 8, SUN); if (g.k === 'big') { c.rotate(.6); rr(c, -5, -34, 10, 36, 4, '#8f4316'); rr(c, -13, 0, 26, 9, 3, INK); rr(c, -11, 8, 22, 15, 4, '#f0443a'); } else { c.fillStyle = INK; c.beginPath(); c.moveTo(6, -14); c.lineTo(-12, 6); c.lineTo(-1, 6); c.lineTo(-6, 20); c.lineTo(12, -2); c.lineTo(1, -2); c.closePath(); c.fill(); } c.restore(); }
       for (const p of by(s, (a, b) => a.py - b.py)) { feet(c, p); buddy(c, p.px, p.py - 4, 34, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), ko: p.daze > 0, happy: p.big || p.fast }); name(c, p, 66); }
       if (s.live) { const l = Math.max(0, Math.ceil(PTIME - s.t)); if (l < 11) label(c, String(l), W / 2, 200, 110, SUN); else label(c, l + ' s', W / 2, H - (self.THUMBS ? 32 : 20), self.THUMBS ? 42 : 28); }
@@ -113,6 +115,8 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
     },
     sheet: (s, back) => floor(s, back, c => { c.globalAlpha = .3; c.drawImage(s.lo, -3, 5); c.globalAlpha = 1; c.drawImage(s.lo, 0, 0); c.drawImage(s.hi, 0, 0); }),
     draw(c, s) {
+      // the end of the own noodle, where this phone is ahead of it
+      for (const p of s.ps) if (p.path?.length > 1 && !p.out && !p.air && p.hole >= 0 && hyp(p.path[0].px - p.px, p.path[0].py - p.py) < 300) for (const [w, f, n] of [[21, COL[p.ci][1], 5], [13, COL[p.ci][0], 0]]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.path.forEach((q, i) => i > n ? c.lineTo(q.px, q.py) : i === n && c.moveTo(q.px, q.py)); c.stroke(); }
       for (const p of s.ps) { if (p.out) continue; const u = p.air ? Math.sin((1 - p.air / .5) * Math.PI) : 0; if (u) { c.fillStyle = '#0006'; c.beginPath(); c.ellipse(p.px, p.py + 6, 20, 9, 0, 0, TAU); c.fill(); }
         if (s.rt < 1.1) { c.save(); c.translate(p.px, p.py); c.rotate(p.a); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(66, 0); c.lineTo(40, -14); c.lineTo(40, 14); c.closePath(); c.fill(); c.restore(); }
         buddy(c, p.px, p.py - 6 - u * 42, 23 + u * 8, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), happy: u > 0 }); if (!p.bot) label(c, p.nm, p.px, p.py - 60 - u * 42, 22); }
