@@ -2,7 +2,7 @@
 // buddy(c, x, y, r, ci, o) draws whoever sits on place ci (0 to 7). r is the size of the head.
 // o: lx, ly where to look, happy, blink, ko, crown, sq squashed, base: a coloured stand, part: 1 all but the face, 2 the face alone, who: somebody else
 // The rules for new ones are in DESIGN.md: a head of 50 units, light from the upper right, an ink line all round, eyes with two sparks.
-(globalThis.MV ||= {}).cast = 2;
+(globalThis.MV ||= {}).cast = 3;
 const Cast=({TAU,clamp,COL,calm})=>{
 const INK='#1d1a16';
 const PUP=['#cb7d43','#a85f30','#e8ab70','#9d552a'];let pupP;
@@ -203,7 +203,7 @@ function wild(c,o,w){const q=o.part,t=calm?0:performance.now()/1000,lx=clamp(o.l
  if(q!==2){
   if(w==='tars')for(const s of[-1,1]){c.save();c.translate(s*38,-26);c.rotate(s*(.5+wg));e(0,-14,15,24,s<0?S:B);e(s*-1,-12,8.5,16,'#f0b9a4');c.restore()}
   e(0,0,w==='frog'?52:48,w==='frog'?46:48,B);c.save();c.beginPath();c.ellipse(0,0,w==='frog'?52:48,w==='frog'?46:48,0,0,TAU);c.clip();c.fillStyle=S;c.beginPath();c.rect(-60,-60,120,120);c.ellipse(10,-9,52,52,0,0,TAU,true);c.fill();
-  if(w==='tars'){for(const x of[-9,0,9])ln(4.4,S,()=>{c.moveTo(x,-46+Math.abs(x)*.3);c.lineTo(x*.8,-36)})}
+  if(w==='tars'){for(const x of[-9,0,9])ln(4.4,S,()=>{c.moveTo(x,-46+Math.abs(x)*.3);c.lineTo(x*.8,-36)})}c.restore()
  }
  if(q===1)return;
  const R=w==='tars'?[22,20,22]:w==='frog'?[24,-38,14]:[19,-6,13.5];

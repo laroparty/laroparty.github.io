@@ -56,6 +56,10 @@ Flat games borrow their places from `laro.js` (`L.place(c, 'main', x, y, size)`)
 - **3D toys** (`toy()` material and ink outline) for games with depth: driving, flying, sports, aiming.
 - **Pixels** only in Pixel Panic, because it happens inside an old computer. Its frame and menus are normal Laro.
 
+## The winner picture
+
+`poster.js` draws a "Congratulations!" tarpaulin over the street: 1080 × 1350, campus colour, a funny degree for every game, the barkada below. A new game needs two lines in `DEG`. Jokes are about the game, never about a person. Each screen draws its own picture, so a selfie stays on the phone it was taken with.
+
 ## Characters
 
 All eighteen are in `cast.js`, once as a flat drawing and once as colours for the 3D heads in `head.js`.
