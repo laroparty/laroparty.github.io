@@ -1,9 +1,48 @@
 // Connects phones to the big screen, browser to browser (WebRTC through PeerJS).
-// PeerJS's free public service only introduces the two devices; game data goes directly between them.
+// PeerJS's free public service only introduces the two devices; game data goes directly between them. Two networks that block each other take the detour below.
 // Everyone keeps one small "presence" object; the game reads all of them through peers()/onPeers().
 // There are two lanes. The sure lane: everything arrives, in order. The quick lane: only the newest counts, so on poor Wi-Fi
 // a lost message never holds up the ones behind it. Anything that moves takes the quick lane, and the sure one once it rests.
-(globalThis.MV ||= {}).net = 9;
+(globalThis.MV ||= {}).net = 10;
+// The detour: when two networks let no direct line through, the same messages go over a public message service (MQTT, inside a secure web socket, like any web page).
+// Each link has a place and a key of its own, both random. They travel with the introduction, never over the message service, which only sees scrambled data.
+// link() acts like one of PeerJS's lines, with the three lanes of net.js on it: 0 the sure one, 77 the quick one, 78 the film
+const Detour = (() => {
+  const SITES = () => self.DETOUR || ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], now = () => performance.now(), txt = new TextEncoder(), und = new TextDecoder(), can = () => !!(self.crypto?.subtle && self.WebSocket);
+  const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join(''), bytes = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+  // As much of MQTT 3.1.1 as is needed: come in, listen to one place, say something
+  const str = s => { const b = txt.encode(s); return [b.length >> 8, b.length & 255, ...b]; }, pack = (head, body) => { const L = []; let n = body.length; do { let d = n & 127; n >>= 7; if (n) d |= 128; L.push(d); } while (n); const o = new Uint8Array(1 + L.length + body.length); o[0] = head; o.set(L, 1); o.set(body, 1 + L.length); return o; };
+  function site(url, hear, got, ready, gone) {
+    let ws, buf = new Uint8Array(0), ping = 0, dead = 0, ok = 0; const end = () => { if (dead) return; dead = 1; clearInterval(ping); clearTimeout(slow); try { ws.close(); } catch {} gone(); }, slow = setTimeout(() => { if (!ok) end(); }, 9000); try { ws = new WebSocket(url, 'mqtt'); } catch { setTimeout(end); return { close() {}, send() {}, get late() { return 0; } }; }
+    ws.binaryType = 'arraybuffer'; ws.onerror = ws.onclose = end; ws.onopen = () => ws.send(pack(0x10, [...str('MQTT'), 4, 2, 0, 40, ...str('laro-' + hex(8))]));
+    ws.onmessage = e => { if (typeof e.data === 'string') return; const d = new Uint8Array(e.data), b = new Uint8Array(buf.length + d.length); b.set(buf); b.set(d, buf.length); buf = b;
+      for (;;) { let n = 0, i = 1, m = 1; for (;; i++) { if (i >= buf.length) return; n += (buf[i] & 127) * m; m *= 128; if (!(buf[i] & 128)) break; } if (i > 4) return end(); if (buf.length < i + 1 + n) return; const k = buf[0] >> 4, p = buf.slice(i + 1, i + 1 + n); buf = buf.slice(i + 1 + n);
+        if (k === 2) { if (p[1]) return end(); ws.send(pack(0x82, [0, 1, ...str(hear), 0])); } else if (k === 9) { if (p[2] > 2) return end(); ok = 1; clearTimeout(slow); ping = setInterval(() => { try { ws.send(pack(0xc0, [])); } catch {} }, 25000); ready(); } else if (k === 3) got(p.slice(2 + (p[0] << 8 | p[1]))); } };
+    return { send(to, data) { if (ws.readyState !== 1) return; const t = str(to), o = new Uint8Array(t.length + data.length); o.set(t); o.set(data, t.length); ws.send(pack(0x30, o)); }, close: end, get late() { return ws.bufferedAmount || 0; } };
+  }
+  // host: who was asked for it. ask: { u: which services answered, the quickest first, t: the place, k: the key }. The phone calls it without ask, and gets one through told()
+  function link(key, metadata, ask, told) {
+    const host = !!ask, on = {}, lane = {}, S = [], up = []; let cs = null, out = 0, want = 0, Q = [], tm = 0, at = 0, chain = Promise.resolve(), inn = Promise.resolve(), shut = 0, via = null, a = ask || { u: [], t: hex(11), k: hex(16) };
+    const say = (k, ...v) => (on[k] || []).forEach(f => f(...v)), me = { detour: 1, open: false, metadata, peer: key, get dataChannel() { return lane[0]; }, on(k, f) { (on[k] ||= []).push(f); }, send(m) { put(0, txt.encode(JSON.stringify(m))); }, close() { if (shut) return; if (me.open) { put(9, [0]); flush(); } finish(600); },
+      peerConnection: { iceConnectionState: 'detour', remoteDescription: null, addEventListener() {}, getStats: async () => [], createDataChannel(l, o) { const c = lane[o.id] = { readyState: 'open', binaryType: '', get bufferedAmount() { return late(); }, send(m) { if (shut) throw 0; typeof m === 'string' ? put(o.id, txt.encode(m), 1) : put(o.id, new Uint8Array(m.buffer || m, m.byteOffset || 0, m.byteLength)); }, close() {} }; setTimeout(() => c.onopen?.()); return c; } } };
+    const size = q => q.reduce((n, x) => n + x[1].length, 0), late = () => (via?.late || 0) + (size(Q) > 30000 ? size(Q) : 0); lane[0] = { get bufferedAmount() { return late(); }, readyState: 'open' };
+    const finish = (wait = 0) => { if (shut) return; shut = 1; clearTimeout(tm); clearTimeout(giveUp); setTimeout(() => S.forEach(s => s?.close()), wait); me.open = false; say('close'); }, giveUp = setTimeout(() => { if (!me.open) finish(); }, host ? 14000 : 20000);
+    // Everything of one moment goes in one parcel: the message service counts parcels, not letters
+    function put(ch, b, isText) { if (shut) return; Q.push([ch, b, isText ? 1 : 0]); const gap = 24 - (now() - at); if (gap <= 0) { if (!tm) tm = setTimeout(flush); } else tm ||= setTimeout(flush, gap); }
+    function flush() { clearTimeout(tm); tm = 0; if (!Q.length || !via || !cs) return; at = now(); const q = Q; Q = []; const o = new Uint8Array(4 + q.reduce((n, x) => n + 6 + x[1].length, 0)), v = new DataView(o.buffer); v.setUint32(0, ++out); let i = 4; for (const [c, b, t] of q) { o[i] = c; o[i + 1] = t; v.setUint32(i + 2, b.length); o.set(b, i + 6); i += 6 + b.length; }
+      const to = 'laro/' + a.t + (host ? '/p' : '/h'), w = via; chain = chain.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: txt.encode(host ? 'h' : 'p') }, cs, o)), m = new Uint8Array(12 + c.length); m.set(iv); m.set(c, 12); w.send(to, m); }).catch(() => {}); }
+    const begin = w => { via = w; for (const s of S) if (s && s !== w) s.close(); me.open = true; clearTimeout(giveUp); say('open'); };
+    function hear(w, m) { inn = inn.then(async () => { if (shut || m.length < 30) return; let o; try { o = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(0, 12), additionalData: txt.encode(host ? 'p' : 'h') }, cs, m.slice(12))); } catch { return; }
+        const v = new DataView(o.buffer), n = v.getUint32(0); if (n <= want) return; const hole = want && n > want + 1; want = n; if (!me.open) { if (via && via !== w) return; via = w; if (!host) { put(8, [1]); flush(); } begin(w); } if (hole) { put(7, [0]); say('hole'); }
+        for (let i = 4; i + 6 <= o.length;) { const c = o[i], t = o[i + 1], l = v.getUint32(i + 2), b = o.slice(i + 6, i + 6 + l); i += 6 + l; if (c === 0) { let j; try { j = JSON.parse(und.decode(b)); } catch { continue; } say('data', j); } else if (c === 9) return finish(); else if (c === 7) say('hole'); else if (lane[c]?.onmessage) lane[c].onmessage({ data: t ? und.decode(b) : b.buffer }); } }).catch(() => {}); }
+    (async () => { cs = await crypto.subtle.importKey('raw', bytes(a.k), 'AES-GCM', false, ['encrypt', 'decrypt']); const U = SITES(), L = host ? a.u.filter(i => U[i]) : U.map((_, i) => i); if (!L.length) return finish(); let down = 0;
+      if (!host) { score[0] = 0; score[1] = L.length; } const start = i => { const w = S[i] = site(U[i], 'laro/' + a.t + (host ? '/h' : '/p'), m => hear(w, m), () => { if (shut) return w.close(); if (host) { if (!me.open) { const q = via; via = w; put(8, [1]); flush(); via = q; } } else { up.push(i); score[0] = up.length; if (up.length === 1) setTimeout(() => { if (!shut) { a.u = up.slice(); told({ ...a }); } }, 250); } }, () => { if (via === w && me.open) finish(); else if (++down >= L.length && !me.open) finish(); }); };
+      L.forEach((i, j) => host ? setTimeout(() => { if (!shut && !me.open) start(i); }, j * 2500) : start(i)); })().catch(() => finish()); return me;
+  }
+  // How many of the message services answered the last time, and how many there are
+  const score = [0, 0]; const fine = q => isFinite(q?.u?.length) && Array.isArray(q.u) && q.u.length < 6 && /^[0-9a-f]{22}$/.test(q.t) && /^[0-9a-f]{32}$/.test(q.k);
+  return { link, can, fine, score };
+})();
 const Net = (() => {
   const PREFIX = 'couch-arcade-v1-', STALE = 6000, MAX = 14, now = () => performance.now();
   let peer = null, mode = null, code = '', id = 'me', mine = {}, up = false, tries = 0;
@@ -91,14 +130,14 @@ const Net = (() => {
 
   const num = l => +l?.metadata?.n || 0, untry = l => { const i = lines.findIndex(q => q.link === l); if (i >= 0) lines.splice(i, 1); };
   function wire(link, key) {
-    const c = { link, key, data: null, seen: now(), said: 0 };
+    const c = { link, key, data: null, seen: now(), said: 0 }; /* see around() for link.detour */
     link.on('open', () => {
       const o = conns.get(key); untry(link);
       // Full, or two tries came through. Both sides must keep the same one: the one that was dialled last. Pages from before that carry no number: there the first line stays
-      if (mode === 'host' && !o && conns.size >= MAX || o && o !== c && o.link.open && (num(link) && num(o.link) ? num(link) < num(o.link) : mode === 'join' || now() - o.seen < 3000)) return link.close();
+      const far = link.detour || 0, was = o && o !== c ? o.link.detour || 0 : 0; /* a direct line always beats the detour */ if (mode === 'host' && !o && conns.size >= MAX || o && o !== c && o.link.open && far !== was && far || o && o !== c && o.link.open && far === was && (num(link) && num(o.link) ? num(link) < num(o.link) : mode === 'join' || now() - o.seen < 3000)) return link.close();
       if (o && o !== c) { c.data = o.data; conns.delete(key); try { o.link.close(); } catch {} } // who it is stays known, so nobody seems gone for a moment
-      c.seen = now(); conns.set(key, c); full(c); lane(c);
-      if (mode === 'join') { everJoined = true; setUp(true); setTimeout(() => { if (conns.get(key) === c) for (const q of [...lines]) { untry(q.link); try { q.link.close(); } catch {} } }, 1500); } // tries that are still on their way are not needed any more
+      c.seen = now(); conns.set(key, c); full(c); lane(c); if (mode === 'join') { wasFar = far; if (!far) hop?.close(); note(far ? 'far' : 'near'); }
+      if (mode === 'join') { everJoined = true; setUp(true); if (!far) setTimeout(() => { if (conns.get(key) === c) for (const q of [...lines]) { untry(q.link); try { q.link.close(); } catch {} } }, 1500); } // tries that are still on their way are not needed any more
     });
     // Browsers from 2019 (Samsung TVs of 2021) never say that a phone's line is open when it came in open. Then it is said here, at the latest with the first message.
     const late = () => { const d = link.dataChannel, f = d?.onopen; if (!link.open && d?.readyState === 'open' && f) { d.onopen = null; f.call(d); } };
@@ -114,6 +153,7 @@ const Net = (() => {
       if (mode === 'host' && m.d.pid) for (const o of [...conns.values()]) if (o !== c && o.data && o.data.pid === m.d.pid) drop(o);
       tell(); if (fresh) queue(); // now it is known who this is, so it can get its own view
     });
+    link.on('hole', () => { c.was = null; c.filmed = 0; queue(); }); // a message got lost on the detour: everything once more
     const end = () => { const q = lines.find(q => q.link === link); if (q) missed(q); drop(c); }; link.on('close', end); link.on('error', end);
     return c;
   }
@@ -126,6 +166,12 @@ const Net = (() => {
   const look = async c => { try { let b = 0; (await c.link.peerConnection.getStats()).forEach(r => { if (r.type === 'transport' || r.type === 'candidate-pair') b += r.bytesReceived || 0; }); if (b && b !== c.got) { c.got = b; c.gotT = now(); } } catch {} };
   // Somebody who comes back quickly gets no new welcome from the service, which still has the old line in its books. The new one works all the same
   const served = () => !!peer && !peer.destroyed && !peer.disconnected && (peer.open || known && peer.socket?._socket?.readyState === 1);
+  // No direct way after some seconds, though the other side answers: the detour, next to the tries that are still on their way
+  let hop = null, hopT = 0, wasFar = 0; /* it was the way last time: then it starts sooner */ const hops = new Set();
+  function around() {
+    if (mode !== 'join' || hop || conns.size || !served() || !Detour.can() || now() - hopT < 6000) return; hopT = now(); const to = PREFIX + code, n = ++turn, r = run;
+    const h = hop = Detour.link(to, { n }, null, v => { if (r !== run || hop !== h || !served()) return h.close(); const q = peer.connect(to, { serialization: 'json', reliable: true, metadata: { n: ++turn, v } }); if (q) { lines.push({ link: q, t: now() }); wire(q, to); } }); wire(h, to); h.on('close', () => { if (hop === h) hop = null; });
+  }
   function dial(fresh) {
     if (mode !== 'join' || !served()) return; const c = first(), l = lines[lines.length - 1], t = now(); if (c && !cut(c)) return;
     if (l && (t - l.t < (fresh ? 900 : 3400) || !fresh && lines.length >= most())) return;
@@ -136,7 +182,7 @@ const Net = (() => {
   // A try that came to nothing. Did the other side answer? Then there is no way from one network to the other. If not, it is asleep, or this phone's own line to the service is dead
   function missed(q) {
     untry(q.link); const heard = !!q.link.peerConnection?.remoteDescription; try { q.link.close(); } catch {} beat.t = now() - 2000;
-    if (!q.none && mode === 'join' && !conns.size) { note(heard && (!everJoined || now() - since > 25000) ? 'blocked' : 'asleep'); if (!heard) renew(); }
+    if (!q.none && mode === 'join' && !conns.size) { note(heard && (!everJoined || now() - since > 25000) ? 'blocked' : 'asleep'); if (heard) around(); if (!heard) renew(); }
   }
   // A new line to the connection service under the same name. Games that are running don't notice
   function renew(now1) { if (!peer || peer.destroyed) return; try { if (!peer.disconnected) { if (!peer.open && !now1) return; peer.disconnect(); } peer.reconnect(); } catch {} beat.h = now(); const p = peer, r = run; let i = 0; const go = () => { if (r !== run || p !== peer || ++i > 40) return; if (served()) dial(1); else setTimeout(go, 150); }; if (mode === 'join') setTimeout(go, 150); }
@@ -159,7 +205,7 @@ const Net = (() => {
     try { await need(); } catch { if (live()) { note('offline'); again(3000); } return; } if (!live()) return;
     const old = spare; spare = null; if (mode === 'host') { try { old?.destroy(); } catch {} } peer = mode === 'host' ? new Peer(PREFIX + code, opts()) : old && !old.destroyed ? old : new Peer(opts());
     const ready = v => { if (!live()) return; id = v; tries = 0; known = true; if (had) note('ok'); had = true; if (mode === 'host') { setUp(true); tell(); } else dial(1); }; peer.on('open', ready); if (peer.open) ready(peer.id);
-    peer.on('connection', l => { if (live() && mode === 'host') wire(l, l.peer); });
+    peer.on('connection', l => { if (!live() || mode !== 'host') return; wire(l, l.peer); const v = l.metadata?.v; if (v && Detour.can() && Detour.fine(v) && !hops.has(v.t)) { hops.add(v.t); if (hops.size > 60) hops.clear(); wire(Detour.link(l.peer, { n: num(l) }, v), l.peer); } });
     peer.on('disconnected', () => { if (live() && !peer.destroyed) setTimeout(() => { if (live() && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 1500); });
     peer.on('error', e => {
       if (!live()) return;
@@ -183,16 +229,17 @@ const Net = (() => {
 
   function beat() {
     const n = now(), slept = n - (beat.at || n) > 2500; beat.at = n; for (const q of [...lines]) { if (slept) q.t += 2000; if (n - q.t > 11000) missed(q); }
+    if (mode === 'join' && !conns.size && lines.some(q => n - q.t > (self.DETOUR_AT || (wasFar ? 600 : 2400)) && q.link.peerConnection?.remoteDescription)) around();
     // Neither open nor closed for long: that line to the service hangs
     if (!peer || served() || peer.destroyed || peer.disconnected) beat.h = n; else if (n - beat.h > (everJoined ? 5000 : 8000)) { beat.h = n; try { peer.disconnect(); } catch {} renew(); }
-    for (const c of [...conns.values()]) { if (slept) c.seen = Math.max(c.seen, n - STALE + 2600); /* this phone itself was busy: what came meanwhile is still waiting to be read */ if (n - c.seen > (mode === 'host' && c.data?.fw && !c.data.fr ? 20000 : /^(connected|completed)$/.test(c.link.peerConnection?.iceConnectionState) ? mode === 'host' ? 10000 : 15000 : STALE)) drop(c); /* busy building a 3D world, or a busy device on a line that is fine: a little longer */ else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
+    for (const c of [...conns.values()]) { if (slept) c.seen = Math.max(c.seen, n - STALE + 2600); /* this phone itself was busy: what came meanwhile is still waiting to be read */ if (n - c.seen > (mode === 'host' && c.data?.fw && !c.data.fr ? 20000 : /^(connected|completed|detour)$/.test(c.link.peerConnection?.iceConnectionState) ? mode === 'host' ? 10000 : 15000 : STALE)) drop(c); /* busy building a 3D world, or a busy device on a line that is fine: a little longer */ else { if (n - c.said > 900) sendTo(c, { b: 1 }); if (mode === 'join') { ping(c, n); if (c.fast) sure(c, n); } } }
     // The line broke, but nobody said goodbye: the Wi-Fi went, or the phone is on another network now. Look for a new way at once, next to the old one, which may still come back
     if (mode === 'join' && first()) { const c = first(); if (n - c.seen > 1900) look(c); else c.got = c.gotT = 0; }
     if (mode === 'join' && first() && cut(first())) { if (!first().cutT) { first().cutT = since = n; renew(); } else dial(); } else if (mode === 'join' && first()) first().cutT = 0;
     if (mode === 'join' && !conns.size && served() && n - (beat.t || 0) > 3000) { beat.t = n; dial(); } else if (peer?.disconnected && !peer.destroyed && n - (beat.r || 0) > 4000) { beat.r = n; renew(); }
   }
   function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; lostT = 0; since = beat.t = beat.at = beat.h = now(); open(); timer = setInterval(beat, 1000); }
-  function stop() { run++; clearInterval(timer); mode = null; for (const q of lines) { try { q.link.close(); } catch {} } lines = []; for (const c of conns.values()) { try { c.link.close(); } catch {} } conns.clear(); if (peer) { try { peer.destroy(); } catch {} } peer = null; id = 'me'; setUp(false); tell(); }
+  function stop() { run++; clearInterval(timer); mode = null; try { hop?.close(); } catch {} hop = null; hopT = -1e9; wasFar = 0; hops.clear(); for (const q of lines) { try { q.link.close(); } catch {} } lines = []; for (const c of conns.values()) { try { c.link.close(); } catch {} } conns.clear(); if (peer) { try { peer.destroy(); } catch {} } peer = null; id = 'me'; setUp(false); tell(); }
   // A phone that was locked, or lost its Wi-Fi for a moment, checks at once whether the link is still alive instead of waiting to find out
   function back(e) {
     if (document.hidden) { hidT = now(); return; } if (!mode || !peer) return; const gone = hidT ? now() - hidT : 0; hidT = 0;
@@ -215,6 +262,9 @@ const Net = (() => {
     aim, onAim: f => { aimFns.push(f); },
     quick, places, onQuick: f => { quickFns.push(f); }, older, seqs: () => seqs.slice(), film, onFilm: f => { filmFns.push(f); },
     view: f => { view = f; },
+    relays: () => Detour.score.join(' of '),
+    // 1: this phone goes the long way round
+    far: () => first()?.link.detour || 0,
     // The quickest round trip lately, in ms: a busy computer answers late now and then, a slow connection every time
     delay: () => first()?.low || 0,
     onPeers: f => { peerFns.push(f); tell(); },

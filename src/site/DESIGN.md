@@ -161,3 +161,9 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 Cards say how a game is played with `howTags` in `index.html`: Camera (the big screen's camera sees you), Pointer (you aim with the phone), Motion (you move the phone). They come from `cam`, `point`, `swing`, `dances` and `fps` in `games.js`. Two tags on one card are icons only.
 "Plays offline too" shows once `sw.js` says that every file is kept. Only the computer itself works without internet: joining with phones needs it.
 "Support us" (`GIVE` in `index.html`): an empty list hides the button. The QR code is a picture without the account holder's details around it.
+
+## Different networks (6.1.2)
+
+- A direct line is always tried first and always wins. If none comes through after about 2.5 seconds, `Detour` in `net.js` carries the same messages over a public MQTT service (three in the list, the quickest to answer is taken), and the direct line takes over if it still comes through.
+- Each link has its own random place and key. They travel with the introduction, so the message service only sees scrambled data.
+- These services are free and public: no promise. A relay of our own (`self.RELAY`, TURN) is better when there is one.
