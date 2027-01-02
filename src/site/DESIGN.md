@@ -116,6 +116,9 @@ Do not build your own version of any of these.
 Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman (maroon, lantern star), Katipunan (blue, church roof), Taft (green, train), Barkada (purple, friends). They carry the names of their areas. Never draw a real school's seal, logo, mascot or statue.
 - The mark always stands next to the colour, so nobody has to tell colours apart.
 - Buildings, signs and colours for a hosted game are in `venue.js`. España has no theme of its own: it is the original drawing.
+- Suntukan sa Kanto has a console pad: a dark body, the stick on the left, four round buttons in a diamond (Special on top, Kick right, Punch below, Grab left) and two shoulder buttons (Asar left, Block right). The same four colours stand for the same four buttons everywhere: on the phone, over the picture on phones only, on the start card and in the move list (`moves` in `games.js`). A button that can't be used is grey, never hidden.
+- Every fight starts with "Choose your fighter", also after Play again: one card each with the character, what they are good at and the three powers (`tells`, `does` and `pow` in `games.js`), then Ready. The card on the big screen and the one on the phone are the same drawing (`fCard`). After that comes the card with the controls.
+- The idea behind its rules: a grab beats a block, a block beats a punch, a punch beats a grab. Every fighter has a first power (Special), a second power (Forward and Special) and a super. Names live in `pow` in `games.js`, the second powers themselves in `DUO` in `fight.js`.
 - The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
 
 ## Sports

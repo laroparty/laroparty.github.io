@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 10;
+(globalThis.MV ||= {}).games = 11;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -64,7 +64,36 @@ const Games = (() => {
     trails: { name: 'Pancit Trails', how: 'Never touch a noodle on the bilao. Jump when trapped. Outlast the rest.', btn: 'Jump', ctl: 'steer', bgc: '#1b4e3e', hold: 1 },
     potato: { name: 'Hot Kamote', how: 'Pass the kamote before it blows up the carinderia. Last one standing wins.', btn: 'Dash', ctl: 'stick', bgc: '#f0d6a8', hold: 1 },
     soccer: { name: 'Kalye Soccer', how: 'Street football, two teams, one ball. Bump it or kick it. First to 5 goals wins.', goal: 5, btn: 'Kick', ctl: 'stick', bgc: '#585266', hold: 1, even: 1 },
-    suntukan: { name: 'Suntukan sa Kanto', how: 'One on one on the corner. Punch, kick, block, and throw a flying tsinelas.', img: 'fight', btn: 'Punch', ctl: 'stick', bgc: '#3b2b5c', hold: 1, board: 1, fight: 1, fill: 2, acts: [['kick', 'Kick', 'K'], ['spec', 'Special', 'L']], modes: [['one', 'One on one', 'With three or more, the winner stays'], ['war', 'Campus Battle', 'Two campus teams, up to four each']], keys: 'A and D to walk, W to jump, S to duck. Walk away to block. J punches, K kicks, L is your special', touch: 'Left thumb moves, away from your rival blocks. Punch, Kick and Special on the right' },
+    suntukan: {
+      name: 'Suntukan sa Kanto', how: 'One on one on the corner. Punch, kick, grab, block, and throw a flying tsinelas.', img: 'fight', btn: 'Punch', ctl: 'stick', bgc: '#3b2b5c', hold: 1, board: 1, fight: 1, fill: 2,
+      acts: [['kick', 'Kick', 'K'], ['spec', 'Special', 'L'], ['grab', 'Grab', 'U'], ['block', 'Block', 'I'], ['taunt', 'Asar', 'O']],
+      modes: [['one', 'One on one', 'With three or more, the winner stays'], ['war', 'Campus Battle', 'Two campus teams, up to four each']],
+      keys: 'A and D walk, W jumps, S ducks. J punch, K kick, L special, U grab, hold I to block, O taunt', touch: 'Left thumb moves. Punch, Kick, Special and Grab on the right, and hold Block above them',
+      // The phone asks this as well. o: bar full, power rested, fighting now, hits taken, health, being held
+      actOn: (o, i) => o[2] && (i !== 1 || o[0] || o[1]), actName: (o, i) => i === 1 && o[0] ? 'Super!' : i === 2 && o[5] ? 'Break!' : ['Kick', 'Special', 'Grab', 'Block', 'Asar'][i],
+      // First power, second power (toward the rival) and super
+      pow: {
+        manang: ['Flying tsinelas', 'Walis spin', 'Tsinelas storm'], marites: ['Chismis shout', 'Surprise visit', 'Breaking chismis'], barako: ['Hot coffee splash', 'Coffee rush', 'Coffee flood'], turon: ['Caramel roll', 'Sugar slam', 'Caramel cyclone'],
+        bibingka: ['Flaming palayok', 'Kain muna', 'Raining palayok'], halo: ['Ice storm', 'Slippery ice', 'Halo\u2011halo blizzard'], kwek: ['Bouncing kwek', 'Tusok\u2011tusok', 'Kwek\u2011kwek party'], pandesal: ['Hot bread headbutt', 'Pan de Salo', 'Fresh from the oven']
+      },
+      does: { manang: 'hits both sides and sends shots back', marites: 'appears behind your rival', barako: 'five seconds faster and stronger', turon: 'jumps on your rival', bibingka: 'eats and gets some health back', halo: 'ice on the floor that trips', kwek: 'six quick pokes', pandesal: 'catches a hit and gives it back' },
+      // For choosing a fighter: what they are good at, and what the first power and the super do
+      tells: {
+        manang: ['Fights from far away', 'the slipper flies out and comes back', 'eight slippers in a row'], marites: ['Tricky, stuns and surprises', 'a loud rumor that stuns', 'three loud rumors in a row'],
+        barako: ['Strong at middle distance', 'hot coffee that leaves a puddle', 'a wave of coffee over the floor'], turon: ['Fast and close', 'rolls into your rival', 'rolls and bounces off the walls'],
+        bibingka: ['Slow fire, can heal', 'a hot pot that leaves a fire', 'six hot pots from the sky'], halo: ['Freezes and trips', 'ice that slows your rival', 'twelve balls of ice'],
+        kwek: ['Bouncing shots and quick pokes', 'an egg that bounces off walls', 'three bouncing eggs'], pandesal: ['Strong up close', 'runs in with the head first', 'three headbutts in a row']
+      },
+      like: { kape: 'pandesal', tablea: 'pandesal', mangga: 'pandesal', espasol: 'marites', sago: 'halo', pares: 'barako', latik: 'turon', polvoron: 'kwek', pandan: 'bibingka', kutsinta: 'manang' },
+      // On the card before the fight
+      quick: [['Heavy punch', 'hold [Punch]'], ['Dash', 'flick the stick twice'], ['$1', '[Forward] [Special]'], ['Uppercut', '[Down] [Special]'], ['Super', '[Special] when the bar is full'], ['Get out of a grab', '[Grab]']],
+      // The move list: what it is called, and how. Words in square brackets are drawn as buttons
+      moves: [
+        ['Attack', [['Combo', '[Punch] [Punch] [Punch]'], ['Heavy punch', 'hold [Punch], let go'], ['Kick', '[Kick]'], ['Sweep', '[Down] [Kick]'], ['Flying kick', '[Up] [Kick]'], ['Grab and throw', 'close, [Grab]'], ['Throw behind', '[Grab], then [Back]']]],
+        ['Defend', [['Block', 'hold [Block] or [Back]'], ['Block low', '[Block] [Down]'], ['Perfect block', '[Block] just before the hit'], ['Break free', '[Grab] when you are grabbed'], ['Dash', '[Forward] [Forward]'], ['Step back', '[Back] [Back]']]],
+        ['Powers', [['$0', '[Special]'], ['$1', '[Forward] [Special]'], ['Uppercut', '[Down] [Special]'], ['Dive bomb', '[Up] [Special]'], ['$2', '[Special] with a full bar'], ['Asar (taunt)', '[Asar] fills the bar a little']]]
+      ]
+    },
     fort: {
       name: 'Zombie Fort', how: 'It\u2019s hell week. Hold the Arch of the Centuries with guns, walls and turrets.', btn: 'Fire', ctl: 'stick', bgc: '#285e4e', hold: 1, aim: 1, acts: [['shop', 'Shop', 'B'], ['nade', 'Grenade', 'E'], ['mend', 'Mend wall', 'Q']], keys: 'WASD to move, mouse or space to fire, B for the shop',
       shop, kick: o => { const g = GUNS[o?.[1]] || GUNS[0]; return [Math.max(.1, g[2]), g[2] > .2 ? 30 : 16]; }, table: { GUNS, GUNC, WALLS, WALLC, KEEP, ARMC, TURC, ZAPC }
@@ -90,7 +119,7 @@ const Games = (() => {
     trails: ['casual', 'noodle', 'A bilao of pancit', ['Steer left and right, you never stop', 'Don\u2019t touch any noodle', 'Jump over one when you are trapped']],
     potato: ['casual', 'potato', 'A carinderia on P. Noval', ['Run from whoever holds the kamote', 'Bump into someone to pass it on', 'Don\u2019t hold it when it blows']],
     soccer: ['sports', 'soccer', 'A street off Dapitan', ['Run with the stick', 'Bump the ball or kick it', 'First team to 5 goals wins']],
-    suntukan: ['casual', 'fist', 'A street corner near you', ['Move with the stick, step back to block', 'Punch, Kick and Special do the rest', 'Fill the bar, then Special is your Super']],
+    suntukan: ['casual', 'fist', 'A street corner near you', ['Grab beats Block, Block beats Punch, Punch beats Grab', 'Forward and Special is your second power', 'Fill the bar, then Special is your Super']],
     fort: ['casual', 'zombie', 'The Arch of the Centuries', ['Walk with the stick, drag Fire to aim', 'Spend your points in the shop', 'Keep the Arch standing']]
   };
   all.bang.team = all.fort.team = 1; // team: everyone wins or loses together
