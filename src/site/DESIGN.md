@@ -122,10 +122,21 @@ Four campuses and a neutral team, in `campus.js`: España (gold, arch), Diliman 
 - The street corners of Suntukan sa Kanto are in `corners.js`. The crowd is plain and small, so the fighters stand out. Keep the sky behind the health bars calm.
 
 ## Sports
-Sports have their own shelf and blue cards: paintball, bowling, tennis, bonk boxing, sumo and soccer. Things that get knocked over may look worried, never hurt: the pins of Bowling sa Barangay have faces and smile again once they stand.
+Body Play has its own shelf and purple cards: Stop Dance and Paintball Campus. These games use the big screen's camera, and every one of them also works with a phone.
+
+Sports have their own shelf and blue cards: bowling, tennis, bonk boxing, sumo and soccer. Things that get knocked over may look worried, never hurt: the pins of Bowling sa Barangay have faces and smile again once they stand.
 
 ## Fights
 Cartoon hits only: stars, sparks, crossed eyes. No blood, no weapons that cut. The five swords in Itaga Mo sa Bato are toys (rattan sticks, a wooden kampilan, a giant barbecue, a walis tambo, a parol) and a hit only marks the stone, never the fighter. Every move has a wind-up you can see, and every special is food, gossip or a slipper.
+
+## Stop Dance
+`dance.js` has the rules and the stage, `groove.js` turns a phone, a finger or the keys into dancing, `body.js` does the same for the camera. `dances: 1` in `games.js`.
+
+- One lead dancer on a box in the middle shows the move, and its name and how to do it stand above in words. Six moves, each with a Filipino name: `MOVES` in `games.js`. A new one needs a pose in `dance.js`, a rule in `follows()` in `body.js`, and a way (side, up, round).
+- Three ways to be out: moving in the freeze, not dancing, and missing the moves until the meter is empty. One missed move is never the end. The word over a dancer says which it is.
+- It must work with the sound off: gold and purple while the music plays, ice blue when it stops, and a big word for both.
+- Be generous. Somebody who stops within half a second is never out, a new move has more than a second and a half to catch up, and who leaves the picture is asked back first.
+- The four songs in `tunes.js` are our own. Songs that players pick stay on their device.
 
 ## Games seen through your own eyes
 
@@ -144,3 +155,4 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 - Switching it on opens the guide (`#dcam`, drawn by `guide()` in body.js): how to stand, who plays with their body, and the four moves as moving pictures. A move is ticked once the camera has seen it. Later it is one tap away, before the game and in the pause menu.
 - It remembers the colour of everybody's shirt (24 numbers a person, read in mp/work.js) to tell people apart after they cross or come back. When two shirts look alike it says so and goes by position. Colours are forgotten when the camera goes off.
 - Siopao is the mascot to protect. It has no school, and paint is the worst that happens to it.
+- Games that can use it are in Body Play (`cam: 1`, kind `cam` in `games.js`) and have a small cream badge with a camera on their card.

@@ -1,6 +1,6 @@
 // What every LARO screen shares: the logo, the icons, the home street with its jeepney, the how-to-play card, the score bar, the countdown, the prize stage and the badges.
 // DESIGN.md says when to use which. Everything here draws on a canvas that it is given and knows nothing of the games.
-(globalThis.MV ||= {}).ui = 9;
+(globalThis.MV ||= {}).ui = 10;
 const UI=({TAU,clamp,COL,CAST,CAM,L,label,rr,calm,logo})=>{
 const INK='#1d1a16',SUN='#ffc917',C=L.C,buddy=CAST.buddy,LW=687,LH=318,LOGO=new Image();LOGO.decoding='async';LOGO.src=logo;
 const say=(c,t,x,y,s,f=INK,a='center',w)=>{c.font=s+'px "Lilita One",Figtree,sans-serif';c.textAlign=a;c.textBaseline='middle';c.fillStyle=f;c.fillText(t,x,y,w)},small=(c,t,x,y,s,f=INK,a='center',w,b=700)=>{c.font=b+' '+s+'px Figtree,system-ui,sans-serif';c.textAlign=a;c.textBaseline='middle';c.fillStyle=f;c.fillText(t,x,y,w)};
@@ -11,6 +11,7 @@ const ICON=(()=>{const P=(c,f,...p)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,
  tennis(c){c.save();c.rotate(.5);Q(c,-5,8,10,30,4,'#7a3b16');O(c,0,-12,20,24,'#2d7ff9');O(c,0,-12,14,18,'#eaf6ff',0);for(let i=-2;i<3;i++){LN(c,'#8fb4d8',1.6,[i*5.5,-28+Math.abs(i)*3],[i*5.5,4-Math.abs(i)*3]);LN(c,'#8fb4d8',1.6,[-13+Math.abs(i)*2,-12+i*6.5],[13-Math.abs(i)*2,-12+i*6.5])}c.restore();O(c,-20,14,9,9,'#d8f23c');LN(c,'#fff',2,[-27,10],[-21,13],[-14,9])},
  bat(c){c.save();c.rotate(.7);P(c,'#e0a25a',[-3,30],[-4,4],[-10,-18],[-8,-32],[0,-36],[8,-32],[10,-18],[4,4],[3,30]);Q(c,-6,27,12,7,3,'#c3182f');Q(c,-9,-16,18,6,2,'#c3182f');c.restore()},
  splat(c){c.fillStyle='#f0443a';c.beginPath();for(let i=0;i<=16;i++){const a=i/16*TAU,r=i%2?11:20+(i%3)*2;c.lineTo(Math.cos(a)*r-3,Math.sin(a)*r+3)}c.closePath();c.fill();c.stroke();for(const[x,y,r]of[[19,-17,4],[-22,-15,3]]){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.stroke()}O(c,-3,3,7,7,'#fff6e0');LN(c,'#1d1a16',3,[-3,-9],[-3,-3]);LN(c,'#1d1a16',3,[-3,9],[-3,15]);LN(c,'#1d1a16',3,[-15,3],[-9,3]);LN(c,'#1d1a16',3,[3,3],[9,3])},
+ note(c){LN(c,'#1d1a16',11,[-12,12],[-12,-20],[17,-25],[17,6]);LN(c,'#ffc917',5,[-12,12],[-12,-20],[17,-25],[17,6]);O(c,-19,14,10,8,'#ff5fa2');O(c,10,8,10,8,'#36c2b0')},
  pins(c){const p=(x,y)=>{c.fillStyle='#fff6e0';c.beginPath();c.moveTo(x-5,y+20);c.bezierCurveTo(x-13,y+8,x-10,y-3,x-4,y-10);c.bezierCurveTo(x-9,y-26,x+9,y-26,x+4,y-10);c.bezierCurveTo(x+10,y-3,x+13,y+8,x+5,y+20);c.closePath();c.fill();c.stroke();LN(c,'#e8303a',3,[x-4,y-8],[x+4,y-8])};p(-13,-4);p(13,-4);p(0,2);O(c,13,17,11,11,'#1f6fe0');c.fillStyle='#1d1a16';for(const[x,y]of[[10,13],[15,12],[13,17]]){c.beginPath();c.arc(x,y,1.5,0,TAU);c.fill()}},
  sword(c){c.save();c.rotate(.78);Q(c,-4,-32,9,42,4,'#e9b872');LN(c,'#fff3d0',2.6,[-.5,-27],[-.5,4]);Q(c,-13,9,26,7,3.5,'#ffc917');Q(c,-4.5,15,10,15,4,'#9c1f3a');c.restore()},
  fist(c){Q(c,-15,8,26,18,4,'#9c1f3a');Q(c,-20,-16,38,28,9,'#f4c79f');for(const y of[-9,-2,5])LN(c,'#1d1a16',2.6,[6,y],[17,y]);Q(c,-10,-4,20,12,6,'#f4c79f')},
@@ -85,6 +86,7 @@ const WAYS={stick(c,t){L.boxI(c,-62,-38,124,76,16,C.night);L.dot(c,-28,0,25,'#ff
  steer(c,t){L.boxI(c,-62,-38,124,76,16,C.night);const k=Math.sin(t*2)>0;for(const s of[-1,1]){const x=s<0?-45:-13;L.box(c,x-13,-22,27,44,8,(s<0)===k?'#fff':'#ffffff38');L.flat(c,(s<0)===k?INK:'#fff',()=>L.poly(c,[x-s*-7,0],[x+s*-5+(s>0?0:0),-9],[x+s*-5,9]))}L.dot(c,33,0,21,INK);L.dot(c,33,0,18,C.red)},
  point(c,t){c.save();c.rotate(-.5+Math.sin(t*2)*.16);L.boxI(c,-19,-34,38,70,8,C.night);L.box(c,-13,-28,26,46,4,'#58c6ff');L.dot(c,0,27,4,'#fff');c.restore();c.setLineDash([7,7]);L.line(c,C.red,4,()=>{c.moveTo(18,-30);c.lineTo(52,-46)});c.setLineDash([])},
  swing(c,t){const a=Math.sin(t*4);L.line(c,'#1d1a1633',7,()=>{c.arc(0,34,62,-2.3,-.9)});c.save();c.translate(0,34);c.rotate(a*.7);L.boxI(c,-18,-70,36,66,8,C.night);L.box(c,-12,-64,24,44,4,'#ffd34d');L.dot(c,0,-12,4,'#fff');c.restore()},
+ dance(c,t){for(const s of[-1,1]){const u=Math.sin(t*5)*s;L.line(c,INK,15,()=>{c.moveTo(s*13,0);c.quadraticCurveTo(s*42,-6,s*44,-20-20*u)});L.line(c,'#ffd34d',7,()=>{c.moveTo(s*13,0);c.quadraticCurveTo(s*42,-6,s*44,-20-20*u)})}L.boxI(c,-19,-10,38,48,12,C.red);L.dot(c,0,-26,23,INK);L.dot(c,0,-26,18,'#ffd34d');for(const s of[-1,1])L.dot(c,s*7,-28,3,INK)},
  quiz(c,t){L.boxI(c,-46,-42,92,84,12,C.night);const k=Math.floor(t)%4;for(let i=0;i<4;i++)L.box(c,i%2?3:-38,i>1?4:-34,35,32,7,i===k?'#fff':[C.red,C.blue,C.gold,C.leaf][i])}};
 const PADC={Punch:['#d4222d','#fff'],Kick:['#2267c9','#fff'],Special:['#ffc917','#1d1a16'],Grab:['#1b824c','#fff'],Block:['#6242df','#fff'],Asar:['#ff8fc4','#1d1a16']};
 // The phone as a console pad, with a name on every button (fighting game)
