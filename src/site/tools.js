@@ -1,9 +1,15 @@
 // Two helpers for every 3D game: one gets everything ready before the start, the other keeps the pictures coming smoothly.
-(globalThis.MV ||= {}).tools = 2;
+(globalThis.MV ||= {}).tools = 3;
 // Draws everything once in a tiny corner, hidden things too, so the first hit or explosion does not make a game stop for a moment
 const warmUp = (R, Sc) => {
   const T = THREE, L = [], cam = new T.PerspectiveCamera(60, 1, .5, 2600), go = () => { R.clear(); R.render(Sc, cam); }; Sc.traverse(o => { if (o.isLight) return; L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
   R.setScissorTest(true); R.setViewport(0, 0, 4, 4); R.setScissor(0, 0, 4, 4); try { go(); const C = (Sc.userData.cells || []).filter(m => m.rough); if (C.length) { for (const m of C) m.geometry = m.rough; go(); for (const m of C) m.geometry = m.near; } } finally { for (const [o, v, f] of L) { o.visible = v; o.frustumCulled = f; } }
+};
+// Gives back what a scene holds on the graphics card. Copies in one go (InstancedMesh) keep their places there on top of their shape.
+// The materials are let go with the function that comes back, once the next scene is ready: until then it can use their programs, which take long to make
+const scrap = root => {
+  const gone = new Set(), mats = new Set(), off = x => { if (x && x.dispose && !gone.has(x)) { gone.add(x); x.dispose(); } };
+  root.traverse(o => { off(o.geometry); off(o.near?.isBufferGeometry && o.near); off(o.rough?.isBufferGeometry && o.rough); if (o.isInstancedMesh) off(o); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) off(m[k]); mats.add(m); } }); return () => mats.forEach(off);
 };
 // Keeps a 3D game at 60 pictures a second: it draws a little smaller when the computer is behind, and sharper again when there is room.
 const Pacer = low => {

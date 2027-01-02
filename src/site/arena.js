@@ -1,6 +1,6 @@
 // Two 3D party games with split screen: Turbo karts and Airplane war zone.
 // Same shape as the games in party.js. The rules run without any 3D, so a computer without WebGL gets a flat map instead.
-(globalThis.MV ||= {}).arena = 15;
+(globalThis.MV ||= {}).arena = 16;
 const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font, ord, three, calm, CAST }) => {
   const INK = '#1d1a16', SUN = '#ffc917', hyp = Math.hypot, by = (s, f) => [...s.ps].sort(f), mod = (a, n) => (a % n + n) % n, lerp = (a, b, t) => a + (b - a) * t;
   const seeded = q => () => (q = q * 16807 % 2147483647) / 2147483647;
@@ -9,7 +9,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   const sound = (s, k, gap, ...a) => { if ((s.snd[k] || 0) > s.t) return; s.snd[k] = s.t + gap; say(s, ...a); };
 
   /* ================= 3D picture, shared by both games ================= */
-  let T = null, R = null, gl = null, bad = false, busy = null, world = null, lastT = 0; const pace = Pacer(.45);
+  let T = null, R = null, gl = null, bad = false, busy = null, world = null, lastT = 0; const spare = [], rest = () => { if (world) { spare.push(scrap(world.scene)); world = null; } }; const pace = Pacer(.45);
   const load = () => busy || (busy = three().then(() => { T = THREE; gl = document.createElement('canvas'); R = new T.WebGLRenderer({ canvas: gl, antialias: !self.LITE, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.autoClear = false; R.debug.checkShaderErrors = false; }).catch(() => { R = null; bad = true; busy = null; }));
   const rects = n => { const [a, b] = n < 2 ? [1, 1] : n < 3 ? [2, 1] : n < 5 ? [2, 2] : n < 7 ? [3, 2] : [4, 2]; return Array.from({ length: a * b }, (_, i) => [i % a * W / a, Math.floor(i / a) * H / b, W / a, H / b]); };
   const watchers = s => { if (s.me) return [s.me]; /* phones only: everyone has their own view */ if (s.one) return [s.ps[0]]; const l = s.ps.filter(p => !p.bot); return l.length ? l.slice(0, 8) : s.ps.slice(0, 1); };
@@ -93,7 +93,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   const pool = (scene, first, ready = 0) => { const L = [], make = () => ready && L.length ? L[0].clone() : first(); while (L.length < ready) { const m = make(); m.visible = false; L.push(m); scene.add(m); } return (list, put) => { while (L.length < list.length) { const m = make(); L.push(m); scene.add(m); } L.forEach((m, i) => { m.visible = i < list.length; if (m.visible) put(m, list[i]); }); }; };
   function render(c, s, build) {
     if (!R || R.getContext().isContextLost?.()) return null;
-    if (!world || world.s !== s) { if (world) { world.scene.traverse(o => { o.geometry?.dispose(); o.near?.dispose?.(); o.rough?.dispose?.(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); } quarter = watchers(s).length > 2 ? 1.7 : 1; world = build(s); world.s = s; world.cams = new Map(); world.scene.matrixWorldAutoUpdate = false; world.scene.traverse(o => { if (o.isInstancedMesh && o.far) { o.updateMatrix(); o.matrixAutoUpdate = false; } if (o.geometry?.parameters?.radius === 1800) (world.skies ||= []).push(o); /* goes along with every view */ if (self.LITE && o.material) o.material.forceSinglePass = true; }); world.sync(0); world.scene.updateMatrixWorld(); warmUp(R, world.scene); pace.rest(); lastT = 0; }
+    if (!world || world.s !== s) { rest(); quarter = watchers(s).length > 2 ? 1.7 : 1; world = build(s); world.s = s; world.cams = new Map(); world.scene.matrixWorldAutoUpdate = false; world.scene.traverse(o => { if (o.isInstancedMesh && o.far) { o.updateMatrix(); o.matrixAutoUpdate = false; } if (o.geometry?.parameters?.radius === 1800) (world.skies ||= []).push(o); /* goes along with every view */ if (self.LITE && o.material) o.material.forceSinglePass = true; }); world.sync(0); world.scene.updateMatrixWorld(); warmUp(R, world.scene); spare.splice(0).forEach(f => f()); pace.rest(); lastT = 0; }
     const now = performance.now(), real = Math.min(.1, (now - lastT) / 1000 || .016); if (lastT) pace.tick(now - lastT, now); lastT = now;
     const V = watchers(s), L = rects(V.length), k = c.getTransform().a, ex = s.me && self.WIDE || 0, ey = s.me && self.TALL || 0, TW = W + 2 * ex, TH = H + 2 * ey, w = Math.round(Math.min(TW * k, V.length > 4 ? 1600 : 1920) * pace.q), h = Math.round(w * TH / TW); if (ex || ey) L[0] = [-ex, -ey, TW, TH]; /* a phone has another shape than the game: one view, right up to the edges */ if (gl.width !== w || gl.height !== h) R.setSize(w, h, false);
     world.sync(real); world.scene.updateMatrixWorld(); R.setScissorTest(true); const out = [];
@@ -369,5 +369,5 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
     } };
   // Merienda Trouble, tennis and Bonk Boxing live in their own files and borrow this toolbox
   const kit = () => ({ T, puffy, ball, tube, cone, toy, inked, join, smile, soft, heart, cloudy, many, drift, drawn, dot, lie, cover, sky, puffs, pool, paintMat, PALM, BROLLY, FAN: places().FAN, P3: places(), LIGHT, CAST, COL, TAU, INK, SUN, LINE, BLUSH, lerp, seeded, rnd, clamp, calm });
-  return { turbo, planes, tools: { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, spot, inside, rects, INK, SUN, kit, CAST } };
+  return { turbo, planes, tools: { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, /* nobody is playing in 3D: the world goes, the next round builds its own anyway */ rest, bar, spot, inside, rects, INK, SUN, kit, CAST } };
 };

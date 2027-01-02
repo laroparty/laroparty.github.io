@@ -1,7 +1,7 @@
 // Stop Dance: copy the lead dancer while the music plays, freeze when it stops. Whoever moves in the freeze is out. Missing the moves empties the dance meter, and an empty meter is out too. The last one dancing wins.
 // Following is a second number from 0 to 1: the camera looks at the arms (body.js), a phone or a finger must go the same way and about as fast (groove.js).
 // How much somebody moves is one number from 0 to 1: from the camera of the big screen (body.js), from the phone in their hand, or from a finger or the keys (groove.js). The rules are the same for all.
-(globalThis.MV ||= {}).dance = 2;
+(globalThis.MV ||= {}).dance = 3;
 const Dance = K => {
   const { W, H, TAU, rnd, clamp, COL, label, rr, calm, say, burst, pop, CAST, CAM, L, corners, quiet } = K, { dot, C } = L, sin = Math.sin, cos = Math.cos, INK = '#1d1a16', SUN = '#ffc917', lerp = (a, b, t) => a + (b - a) * t;
   // NEED: moving less than this drains the meter. SETTLE: how long everybody gets to come to rest, AWAY: how long the camera may lose somebody in one round
@@ -55,17 +55,17 @@ const Dance = K => {
     stat: (p, s) => !s ? '' : p.out ? p.why === 4 ? 'You are in the next game' : 'You are out. Throw confetti!' : !s.r ? 'Practice round' : 'Round ' + s.r,
     // For the phone: [1 dance, 2 freeze, 3 in between; meter, out, practice, camera linked, camera there, round, still in, lost by the camera, why out]
     own: (p, s) => [s.ph === 'dance' ? 1 : s.ph === 'freeze' ? 2 : 3, Math.round(p.dm * 20) * 5, p.out, s.r ? 0 : 1, p.cm || 0, s.cam || 0, s.r, live(s).length, p.cm === 1 && p.cv < 0 ? 1 : 0, p.why, s.mv, p.f > HALF ? 1 : 0, Math.round(s.hz * 100), p.li],
-    bg(c) { back(c, 'espana', 1); }, draw
+    bg(c, V, vn) { back(c, vn, 1); }, lit: s => T.on(s) || s.ph === 'show',
+    sheet(s, b) { if (!b.dark) { const v = b.dark = document.createElement('canvas'); v.width = b.width; v.height = b.height; const g = v.getContext('2d'); g.scale(b.width / W, b.width / W); back(g, s.vn, 0); } return T.lit(s) ? b : b.dark; }, draw
   };
 
   /* ---------- drawing ---------- */
   // Where somebody dances: [x, floor, size]. Everybody in one row, with the lead dancer behind them
   function spot(s, p) { const n = s.ps.length, i = s.ps.indexOf(p), z = n < 5 ? 1.5 : n < 7 ? 1.3 : 1.14, d = Math.min(345, 1310 / Math.max(1, n - 1)); return [W / 2 + (i - (n - 1) / 2) * d, 852, z]; }
-  const BACK = {}; function back(c, vn, lit) { // the campus at night, and a stage in front of it
-    const k = corners().FLOOR[vn] ? vn : 'espana', id = k + lit; let v = BACK[id]; if (!v) { for (const q in BACK) if (!q.startsWith(k)) delete BACK[q]; v = BACK[id] = document.createElement('canvas'); v.width = W; v.height = H; const g = v.getContext('2d'); corners().draw(g, k, {}); g.fillStyle = lit ? '#2a1350a6' : '#0d1c48d0'; g.fillRect(0, 0, W, H);
+  function back(g, vn, lit) { // the campus at night, and a stage in front of it. Drawn once as sharp as the screen (bg, sheet), and only copied after that
+    const k = corners().FLOOR[vn] ? vn : 'espana'; corners().draw(g, k, {}); g.fillStyle = lit ? '#2a1350a6' : '#0d1c48d0'; g.fillRect(0, 0, W, H);
       g.fillStyle = INK; g.beginPath(); g.moveTo(150, 520); g.lineTo(W - 150, 520); g.lineTo(W + 60, H); g.lineTo(-60, H); g.fill(); for (let r = 0; r < 6; r++) for (let q = 0; q < 10; q++) { const a = r / 6, b = (r + 1) / 6, y0 = 526 + 380 * a ** 1.35, y1 = 526 + 380 * b ** 1.35, X = (u, y) => W / 2 + (u - 5) * (126 + (y - 526) / 380 * 42); g.fillStyle = (lit ? (r + q) % 2 ? ['#ff5fa2', '#ffb020', '#36c2b0', '#7a6cf0'][(r * 3 + q) % 4] : '#5a3a92' : (r + q) % 2 ? '#3f6fb8' : '#2c4a86'); g.beginPath(); g.moveTo(X(q, y0) + 2, y0 + 2); g.lineTo(X(q + 1, y0) - 2, y0 + 2); g.lineTo(X(q + 1, y1) - 2, y1 - 2); g.lineTo(X(q, y1) + 2, y1 - 2); g.fill(); }
       for (const x of [20, W - 190]) { rr(g, x, 250, 170, 300, 16, INK); rr(g, x + 8, 258, 154, 284, 12, lit ? '#4b3b7c' : '#33457e'); } }
-    c.drawImage(v, 0, 0); }
   function speaker(c, x, k) { for (const [y, r] of [[318, 40], [450, 62]]) { dot(c, x, y, r + 6, INK); dot(c, x, y, r * k, '#efe6d2'); dot(c, x, y, r * .72 * k, '#3a2c5c'); dot(c, x, y, r * .3 * k, SUN); } }
   // The dances of games.js, t in beats, one round trip in two beats: [back hand, front hand, back foot, front foot, lean, head]
   const PI = Math.PI, MOVE = [
@@ -99,7 +99,7 @@ const Dance = K => {
     if (on && s.r && s.bt - s.mb > s.ml - 3) label(c, 'Next: ' + WAYS[s.nx][0], x + 300, y - 110, 40, '#9df0b8');
   }
   function draw(c, s) {
-    const on = T.on(s), ice = s.ph === 'freeze', b = s.bt, k = on && !calm ? 1 + .09 * Math.max(0, cos(b * TAU)) : 1; back(c, s.vn, on || s.ph === 'show' ? 1 : 0);
+    const on = T.on(s), ice = s.ph === 'freeze', b = s.bt, k = on && !calm ? 1 + .09 * Math.max(0, cos(b * TAU)) : 1;
     if (on && !self.LITE) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const x = 250 + i * 367, a = calm ? (i - 1.5) * .2 : sin(b * .5 + i * 1.7) * .5, f = ['#ff5fa2', '#ffc917', '#36c2b0', '#7a6cf0'][(i + (b / 4 | 0)) % 4]; c.fillStyle = f + '30'; c.beginPath(); c.moveTo(x, -10); c.lineTo(x + sin(a) * 900 - 130, 880); c.lineTo(x + sin(a) * 900 + 130, 880); c.fill(); } c.restore(); }
     speaker(c, 105, k); speaker(c, W - 105, k); leader(c, s); for (const p of s.ps) dancer(c, s, p);
     if (ice) { c.fillStyle = '#bfe6ff'; for (const [x, y, u, v] of [[0, 0, W, 12], [0, H - 12, W, 12], [0, 0, 12, H], [W - 12, 0, 12, H]]) c.fillRect(x, y, u, v); }

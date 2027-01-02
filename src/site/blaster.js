@@ -1,6 +1,6 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-(globalThis.MV ||= {}).blaster = 14;
+(globalThis.MV ||= {}).blaster = 15;
 const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const list = (k, d, lo, hi) => { try { const v = JSON.parse(get(k)); return Array.isArray(v) && v.length === d.length && v.every((n, i) => Number.isFinite(n) && n >= lo[i] && n <= hi[i]) ? v : d; } catch { return d; } };
@@ -135,7 +135,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
 
   /* ---------- trigger ---------- */
   let am = guns[0].mag, gun = 0, hearts = 5, rl = 0, tapAt = 0, cd = 0, live = 0, flying = [], recoil = 0, held = 0, dry = 0, fillT = -9, auto = 0, ouch = 0, sizeN = 0; const F = new Map();
-  function reload() { if (gm.blade) { out.act('wn'); return fx('click'); } if (!live || gun && !gm.go || am >= guns[gm.go ? gun : 0].mag) return; out.act(gm.go ? 'rl' : 'load'); fx('reload'); }
+  function reload() { if (gm.blade) { out.act('wn'); return fx('click'); } if (!live || gun && !gm.go) return; out.act(gm.go ? 'rl' : 'load'); /* the big screen knows best whether it is full: on a slow line the number here is an old one */ if (am < guns[gm.go ? gun : 0].mag) fx('reload'); }
   function shot(t) { cd = t + guns[gun].cd * 1000 * (hack() ? .6 : 1); recoil = 1; tapAt = t; const i = guns[gun].mag - am; if (!hack()) am--; flying.push({ i, t }); if (flying.length > 12) flying.shift(); fx((gm.fxn || DEF)[gun]); Buzz.hit([26, 45, 16, 70][gun] || 26, gun === 3 ? 2 : 1); }
   function pull() {
     const t = now(); if (mode === 'motion' && !duck) pin();

@@ -2,7 +2,7 @@
 // Code and styles are rewritten so that browsers from 2018 on (the ones inside many TVs) can read them. What they lack is added in old.js, in the page's head.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const req = createRequire(import.meta.url.replace(/[^/]*$/, '')), esbuild = req('esbuild'), postcss = req('postcss'), val = req('postcss-value-parser');
-const [, , SRC, OUT] = process.argv, target = ['chrome63', 'ios13'], skip = /^(README|DESIGN|src$|\.git$)/;
+const [, , SRC, OUT] = process.argv, target = ['chrome63', 'ios13'], skip = /^(README|DESIGN|AUDIT|src$|\.git$)/;
 const js = (s, n) => { const r = esbuild.transformSync(s, { loader: 'js', target, minifyWhitespace: true, minifySyntax: false, charset: 'utf8', legalComments: 'inline' }); for (const w of r.warnings) console.log('!', n, w.text); return r.code.trim(); };
 // Without min(), max() and clamp(): the middle one of clamp, and for the others the first length that is not a sum
 const simple = v => { const p = val(v); let hit = 0; p.walk(n => { if (n.type !== 'function' || !/^(min|max|clamp)$/.test(n.value)) return; hit = 1; const A = [[]]; for (const k of n.nodes) k.type === 'div' && k.value === ',' ? A.push([]) : A[A.length - 1].push(k); const S = A.map(a => val.stringify(a).trim()), s = n.value === 'clamp' ? S[1] : S.find(x => /^[\d.]+(px|%)?$/.test(x)) || S[0]; n.type = 'word'; n.value = simple(/[+*/]| - /.test(s) && !/^(calc|var|min|max|clamp)\(/.test(s) ? 'calc(' + s + ')' : s)[0]; }, true); return [p.toString(), hit]; };

@@ -1,6 +1,6 @@
 // Merienda Trouble: a shooting gallery adventure. Phones are pointed at the screen like a toy blaster.
 // arena.js hands over its 3D toolbox. The rules below run without any 3D, so a computer without WebGL still gets a flat picture.
-(globalThis.MV ||= {}).bang = 9;
+(globalThis.MV ||= {}).bang = 10;
 const Bang = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3, render, bar, INK, SUN } = K, hyp = Math.hypot;
   const CY = 8, F = 965, GAP = 90, HD = 14, HEARTS = 5;
@@ -222,7 +222,7 @@ const BangScene = (kit, s, { SPOTS, GAP, HD, CY, F, STAGES, hx, hs, lift, mid, w
   // A shop front, 19 wide, facing +x. Its two windows, door and flat roof line up with the hiding places.
   function house(g, i, r) {
     const wall = [['#ffc58f', '#a9ddcf', '#f7b0a0', '#ffe09a', '#bcd4f5', '#e8b98a'], ['#e88fae', '#8fa5e8', '#f0b27a', '#9fd6b4', '#c79be0', '#f09a8f'], ['#c9d2ee', '#a9b8e6', '#d9c9f0', '#b9e0ea', '#e6d3e6', '#aebfe0']][g][i % 6], trim = ['#fff3e0', '#fff0d0', '#eef3ff'][g], wood = ['#a5673a', '#7a4a5e', '#6d7aa8'][g], A = [[box(8, 20, 19, .14), wall, [-4, 10, 0]], [box(9.2, 1.3, 20.2, .3), trim, [-4, 20.3, 0]], [box(.7, .7, 19.4, .4), trim, [.1, 9.6, 0]], [box(.8, 1.6, 19.4, .4), wood, [.1, .7, 0]]], hue = ['#ff8d7d', '#ffd24a', '#7fd0c0'][(i + g) % 3];
-    if (g === 0) for (let y = 2.6; y < 20; y += 1.45) A.push([box(.18, .14, 18.6, .6, 8, 4), '#00000022' && '#e8a873', [.08, y, 0]]);
+    if (g === 0) for (let y = 2.6; y < 20; y += 1.45) A.push([box(.18, .14, 18.6, .6, 8, 4), '#e8a873', [.08, y, 0]]);
     if (g === 1) for (let k = 0; k < 30; k++) A.push([box(.2, .55, 1.3, .5, 6, 4), k % 2 ? trim : wood, [.08, 2.5 + r() * 16, (r() - .5) * 17]]);
     if (g === 2) for (let k = 0; k < 14; k++) A.push([ball(.22, 6, 5), '#6d7aa8', [.1, k < 7 ? 18.8 : 10.8, (k % 7 - 3) * 2.9]]);
     for (const z of [5.5, -5.5]) { A.push([box(.7, 7, 7, .3), trim, [.15, 15, z]], [box(.6, 5.6, 5.6, .25), g === 1 ? '#5a3a5e' : g === 2 ? '#2f3560' : '#6b4436', [.38, 14.9, z]], [box(2, .7, 7.6, .4), wood, [1, 11.8, z]], ...[1, -1].map(q => [box(.5, 6, 1.5, .4), hue, [.35, 15, z + q * 4.1]]), ...[-2.4, -1.2, 0, 1.2, 2.4].map((q, k) => g === 2 ? [ball(.26, 6, 5), k % 2 ? '#7dfcff' : '#ffd24a', [1.8, 12.3, z + q]] : [ball(.5, 8, 6), k % 2 ? '#ff9fc0' : '#7fd487', [1.5, 12.4, z + q]])); }

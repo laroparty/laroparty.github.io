@@ -1,7 +1,7 @@
 // Bowling sa Barangay: ten pins on a wooden lane in the middle of the street. In 2D, but every place on the lane is a real one, so the camera can run after the ball.
 // The phone is your arm: hold the button, swing it forward, and the ball goes. Everybody bowls in turn, with the real scoring: a strike counts the next two balls too.
 // x: across the lane, 0 in the middle. z: along the lane, 0 at the red line. y: up. One unit is about as long as half a real metre.
-(globalThis.MV ||= {}).bowl = 1;
+(globalThis.MV ||= {}).bowl = 2;
 const Bowl = K => {
   const { W, H, TAU, rnd, clamp, COL, label, rr, calm, say, burst, CAST, CAM, L, corners, touch } = K, { ink, flat, line, dot, C } = L, hyp = Math.hypot, abs = Math.abs, sin = Math.sin, cos = Math.cos, INK = '#1d1a16', SUN = '#ffc917', lerp = (a, b, t) => a + (b - a) * t, r3 = v => Math.round(v * 1e3) / 1e3;
   const LEN = 12, HALF = 1.05, GUT = .32, BR = .22, PR = .12, PH = .78, GAP = .61, PIT = LEN + 2.3, STAND = .8, WAIT = 30, HOOK = 3.1, TURN = .085, SWAY = .07;
@@ -95,7 +95,9 @@ const Bowl = K => {
     // For the phone: [1 your turn, 2 and you can throw now, balls thrown, pins of the last one, points, strikes, spares, which pins still stand (one bit each), what it was (2 strike, 1 spare, 0, -1 nothing), frame, on a cheer]
     own: (p, s) => [s.p === p ? s.ph === 'aim' ? 2 : 1 : 0, p.n, p.last, p.score, p.xs, p.sp, s.p === p ? s.pins.reduce((m, q) => m | (q.up ? 1 << q.n : 0), 0) : 0, s.p === p && s.ph === 'show' ? s.kind : 0, s.f + 1, s.nf], actOn: (o, i) => !o[0], actName: () => 'Cheer',
     calib(c, s, Q, big) { if (big) { c.fillStyle = '#1d1a1673'; c.fillRect(-W, -H, W * 3, H * 3); label(c, 'Arms ready?', W / 2, 180, 110, SUN); label(c, 'Finish the quick setup on your phone', W / 2, 270, 42); } const n = Q.length; Q.forEach((q, i) => { const k = Math.min(1, 3.6 / n), x = W / 2 + (i - (n - 1) / 2) * 420 * k, y = big ? 700 : 760; c.save(); c.translate(x, y); c.scale(k, k); rr(c, -190, -34, 380, 68, 34, INK); rr(c, -184, -28, 368, 56, 28, COL[q.p.ci][0]); label(c, q.p.nm + ' is getting ready', 0, 2, 28); c.restore(); }); },
-    bg(c) { c.fillStyle = '#2b2350'; c.fillRect(0, 0, W, H); }, draw
+    bg(c, v, vn) { const E = [V.z, V.y]; V.z = -5.2; V.y = 2.9; hall(c, vn); [V.z, V.y] = E; },
+    // While the camera stands still, the street and the lane are the still picture from bg. When it follows the ball they are drawn anew each time
+    sheet(s, b) { const E = look(s); E.rest = E.z === -5.2; return b; }, draw
   };
 
   /* ---------- drawing ---------- */
@@ -107,17 +109,24 @@ const Bowl = K => {
     const far = PIT + 3.5, y = pr(0, 0, far)[1], z = 1 + (1 - (far - V.z) / (far + 5.2)) * .9; c.drawImage(v, 0, 0, W, 664, W / 2 - W * z / 2, y - 664 * z, W * z, 664 * z); return y;
   }
   const CAMP = { espana: ['#5b4b86', '#4b3d74', '#3b2f63'], diliman: ['#8d8799', '#7b7589', '#6a6478'], katipunan: ['#4a5688', '#3f4a78', '#343e68'], taft: ['#77718a', '#686279', '#595369'] };
-  function lane(c, s) {
-    const gy = street(c, s.vn), P = CAMP[s.vn] || CAMP.espana; c.fillStyle = P[0]; c.fillRect(0, gy - 1, W, H - gy + 1); for (let z = -6; z < PIT + 3; z += 2) quad(c, P[1], -30, 30, z, z + 1); c.fillStyle = INK; c.fillRect(0, gy - 4, W, 6);
-    const X = HALF + GUT, z1 = PIT + .2; quad(c, '#1d1a1644', -X - .5, X + .5, -4, z1); quad(c, INK, -X - .16, X + .16, -4, z1); for (const q of [-1, 1]) { quad(c, CAM.LIST[s.vn]?.c || C.red, Math.min(q * X, q * (X + .11)), Math.max(q * X, q * (X + .11)), -4, z1); quad(c, '#4a3a52', Math.min(q * HALF, q * X), Math.max(q * HALF, q * X), 0, z1); quad(c, '#33283c', Math.min(q * (HALF + .1), q * (X - .07)), Math.max(q * (HALF + .1), q * (X - .07)), 0, z1); }
+  // Where the camera is: behind the player, then after the ball. Once per moment, however often it's asked
+  function look(s) {
+    const E = eye.get(s) || { z: -5.2, y: 2.9, t: s.t }; eye.set(s, E); const dt = clamp(s.t - E.t, 0, .1), b = s.b, run = b && s.ph !== 'aim', tz = run ? clamp((b.out ? LEN : b.z) - 5.4, -5.2, LEN - 5.1) : -5.2, k = run ? 1 - Math.exp(-dt * 9) : 1 - Math.exp(-dt * 6);
+    E.t = s.t; E.z += (tz - E.z) * k; if (abs(E.z - tz) < .004) E.z = tz; E.y = lerp(2.9, 2.25, clamp((E.z + 5.2) / 12, 0, 1)); V.z = E.z; V.y = E.y; return E;
+  }
+  function hall(c, vn) {
+    const gy = street(c, vn), P = CAMP[vn] || CAMP.espana; c.fillStyle = P[0]; c.fillRect(0, gy - 1, W, H - gy + 1); for (let z = -6; z < PIT + 3; z += 2) quad(c, P[1], -30, 30, z, z + 1); c.fillStyle = INK; c.fillRect(0, gy - 4, W, 6);
+    const X = HALF + GUT, z1 = PIT + .2; quad(c, '#1d1a1644', -X - .5, X + .5, -4, z1); quad(c, INK, -X - .16, X + .16, -4, z1); for (const q of [-1, 1]) { quad(c, CAM.LIST[vn]?.c || C.red, Math.min(q * X, q * (X + .11)), Math.max(q * X, q * (X + .11)), -4, z1); quad(c, '#4a3a52', Math.min(q * HALF, q * X), Math.max(q * HALF, q * X), 0, z1); quad(c, '#33283c', Math.min(q * (HALF + .1), q * (X - .07)), Math.max(q * (HALF + .1), q * (X - .07)), 0, z1); }
     quad(c, '#d99a55', -X, X, -4, 0); quad(c, '#efbd78', -HALF, HALF, 0, z1); for (let i = 0; i < 7; i += 2) quad(c, '#f6cb8c', -HALF + i * .3, -HALF + (i + 1) * .3, 0, z1); for (let i = 1; i < 7; i++) seam(c, '#b9803f', .012, -HALF + i * .3, 0, z1); quad(c, '#fff6e055', -.16, .12, 0, z1);
     quad(c, INK, -X, X, -.1, .06); quad(c, C.red, -X, X, -.07, .03); for (let i = -2; i < 3; i++) { const z = 3.6 - abs(i) * .5, a = pr(i * .36, 0, Math.max(near(), z)), b = pr(i * .36, 0, z + .7); if (z < near()) continue; c.fillStyle = '#a8452c'; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(a[0] + a[2] * .07, a[1]); c.lineTo(a[0] - a[2] * .07, a[1]); c.fill(); }
+    frameOf(c, vn);
   }
-  function frameOf(c, s) { // the house where the pins live
-    const [x0, yb, k] = pr(-1.75, 0, PIT + .2), x1 = pr(1.75, 0, PIT + .2)[0], up = y => yb - y * k, w = x1 - x0, l = Math.max(3, k * .05), Q = CAM.LIST[s.vn] || CAM.LIST.espana; c.fillStyle = INK; c.fillRect(x0 - l, up(2.5) - l, w + 2 * l, k * 2.5 + l); c.fillStyle = '#3a2c48'; c.fillRect(x0 + k * .26, up(1.45), w - k * .52, k * 1.45); c.fillStyle = '#2a1f38'; c.fillRect(x0 + k * .26, up(1.45), w - k * .52, k * .3);
-    c.fillStyle = Q.d; c.fillRect(x0, up(1.45), k * .26, k * 1.45); c.fillRect(x1 - k * .26, up(1.45), k * .26, k * 1.45); c.fillStyle = Q.c; c.fillRect(x0, up(2.5), w, k * 1.05); c.fillStyle = INK; c.fillRect(x0, up(1.47), w, l); for (let i = 0; i < 13; i++) { const x = x0 + w * (i + .5) / 13; for (const y of [2.42, 1.55]) { const on = calm || (Math.floor(s.t * 3) + i) % 2; dot(c, x, up(y), k * .045, on ? '#fff3b0' : '#ffffff66'); } }
+  function frameOf(c, vn) { // the house where the pins live
+    const [x0, yb, k] = pr(-1.75, 0, PIT + .2), x1 = pr(1.75, 0, PIT + .2)[0], up = y => yb - y * k, w = x1 - x0, l = Math.max(3, k * .05), Q = CAM.LIST[vn] || CAM.LIST.espana; c.fillStyle = INK; c.fillRect(x0 - l, up(2.5) - l, w + 2 * l, k * 2.5 + l); c.fillStyle = '#3a2c48'; c.fillRect(x0 + k * .26, up(1.45), w - k * .52, k * 1.45); c.fillStyle = '#2a1f38'; c.fillRect(x0 + k * .26, up(1.45), w - k * .52, k * .3);
+    c.fillStyle = Q.d; c.fillRect(x0, up(1.45), k * .26, k * 1.45); c.fillRect(x1 - k * .26, up(1.45), k * .26, k * 1.45); c.fillStyle = Q.c; c.fillRect(x0, up(2.5), w, k * 1.05); c.fillStyle = INK; c.fillRect(x0, up(1.47), w, l);
     c.font = K.font(k * .34); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = k * .09; c.strokeStyle = INK; c.strokeText('Bowling sa Barangay', W / 2, up(1.98), w * .94); c.fillStyle = '#fff'; c.fillText('Bowling sa Barangay', W / 2, up(1.98), w * .94);
   }
+  function bulbs(c, s) { const [x0, yb, k] = pr(-1.75, 0, PIT + .2), w = pr(1.75, 0, PIT + .2)[0] - x0; for (let i = 0; i < 13; i++) { const x = x0 + w * (i + .5) / 13, on = calm || (Math.floor(s.t * 3) + i) % 2; for (const y of [2.42, 1.55]) dot(c, x, yb - y * k, k * .045, on ? '#fff3b0' : '#ffffff66'); } }
   // A pin from its foot to its head, also when it lies down. Its eyes follow what is coming
   const body = (c, o = 0) => { c.beginPath(); c.moveTo(-.055 - o, o); c.bezierCurveTo(-.15 - o, -.16, -.14 - o, -.33, -.055 - o, -.5); c.bezierCurveTo(-.035 - o, -.56, -.075 - o, -.6, -.072 - o, -.68); c.bezierCurveTo(-.06 - o, -.8 - o, .06 + o, -.8 - o, .072 + o, -.68); c.bezierCurveTo(.075 + o, -.6, .035 + o, -.56, .055 + o, -.5); c.bezierCurveTo(.14 + o, -.33, .15 + o, -.16, .055 + o, o); c.closePath(); };
   function pin(c, s, q, i) {
@@ -147,8 +156,8 @@ const Bowl = K => {
       c.textAlign = 'center'; c.font = K.font(few ? 36 : 30); c.fillStyle = on ? INK : '#fff'; c.fillText(String(p.score), x + w - 40, cy + 1); });
   }
   function draw(c, s) {
-    if (!s.p) return; const E = eye.get(s) || { z: -5.2, y: 2.9, t: s.t }; eye.set(s, E); const dt = clamp(s.t - E.t, 0, .1), b = s.b, run = b && s.ph !== 'aim', tz = run ? clamp((b.out ? LEN : b.z) - 5.4, -5.2, LEN - 5.1) : -5.2, k = run ? 1 - Math.exp(-dt * 9) : 1 - Math.exp(-dt * 6); E.t = s.t; E.z += (tz - E.z) * k; E.y = lerp(2.9, 2.25, clamp((E.z + 5.2) / 12, 0, 1)); V.z = E.z; V.y = E.y;
-    lane(c, s); frameOf(c, s); const P = s.pins.map((q, i) => [q.z + (q.up ? 0 : .01), () => pin(c, s, q, q.n)]); if (run && !b.out && b.z > near() + .3) P.push([b.z, () => { const [X, Y, q] = pr(b.x, BR + b.y, b.z); dot(c, X, Y + BR * q, BR * q * 1.05, '#1d1a1640', BR * q * .3); ball(c, X, Y, BR * q, COL[s.p.ci][0], b.r, b.sp); }]); P.sort((a, d) => d[0] - a[0]).forEach(q => q[1]());
+    if (!s.p) return; const E = look(s), b = s.b, run = b && s.ph !== 'aim';
+    if (!E.rest) hall(c, s.vn); E.rest = 0; bulbs(c, s); const P = s.pins.map((q, i) => [q.z + (q.up ? 0 : .01), () => pin(c, s, q, q.n)]); if (run && !b.out && b.z > near() + .3) P.push([b.z, () => { const [X, Y, q] = pr(b.x, BR + b.y, b.z); dot(c, X, Y + BR * q, BR * q * 1.05, '#1d1a1640', BR * q * .3); ball(c, X, Y, BR * q, COL[s.p.ci][0], b.r, b.sp); }]); P.sort((a, d) => d[0] - a[0]).forEach(q => q[1]());
     if (s.ph === 'aim' && !s.p.bot) guide(c, s); others(c, s); bowler(c, s);
     if (s.ph === 'show') { const p = s.p, u = calm ? 1 : clamp(s.pt * 4, 0, 1), j = p.mood === 1 && !calm ? abs(sin(s.t * 8)) * 26 : 0; CAM.person(c, 250, H + 330 - u * 260 - j, 2.7, p.ci, { p: p.mood === 1 ? PO.cheer : p.mood === 2 ? PO.sad : PO.stand, f: 1, happy: p.mood === 1, ko: p.mood === 2, noShade: 1 }); label(c, s.say, W / 2 + 30, 500, s.kind > 0 ? 150 : 96, s.kind > 0 ? SUN : '#fff'); }
     sheet(c, s); const p = s.p, me = s.me ? s.me === p : !p.bot; if (s.ph === 'aim' && s.hi > 0 && s.t > 0) label(c, me && s.ps.filter(q => !q.bot).length < 2 || s.me === p ? 'Your turn!' : p.nm + '’s turn', W / 2, 560, 92, SUN);
