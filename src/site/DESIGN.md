@@ -128,3 +128,10 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 - Middle of the picture stays free: cross, paint left and shields at the bottom, map top left, score top middle.
 - Turning the phone always has a thumb next to it that does the same. Ask about motion once, in one sentence.
 - On campus: covers are air cushions, jeepneys and carts in the colours of the campus, never logos or statues.
+
+### The camera of the big screen
+
+- Only the big screen (laptop, tablet, TV) ever uses a camera, never a phone. Every place that mentions it says "Big screen only".
+- Off until somebody switches it on, off again back home. The little window shows stick figures in team colours, never the picture itself.
+- Everything the body can do also has a button on the phone.
+- Siopao is the mascot to protect. It has no school, and paint is the worst that happens to it.

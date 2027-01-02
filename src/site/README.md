@@ -16,6 +16,7 @@ A Filipino party game console in the browser, set around the UST campus and Mani
 - **Bonk Boxing**: 3D boxing with baseball bats for one or two. Your phone is the bat: swing left and right to hit, or chop down. Two shields: stand the phone up straight to stop side swings, or hold it sideways to stop chops. Knocked down? Shake the phone to beat the count. Three rounds against five computer rivals, or two people in split screen.
 - **Turbo Karts**: 3D kart racing on three tracks. Hold Drift and let go for a boost, drive into gifts for items, then use them. Split screen for up to eight.
 - **Airplane War Zone**: 3D dogfights over the islands with guns, missiles, flares and boost. Shoot down planes, cannons, gunboats and the whale airship. Split screen for up to eight.
+- **Paintball Campus**: first-person paintball for two to eight, in six modes. Every phone is a pair of eyes. A big screen with a camera can follow the players' bodies: ducking, leaning, stepping aside and raising both hands. That runs on the device itself with MediaPipe (Apache License 2.0, in `mp/`); only points of the body are used, and no picture is stored or sent.
 - **Open Road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores.
 
 ## Weak internet
