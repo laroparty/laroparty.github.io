@@ -162,8 +162,17 @@ Cards say how a game is played with `howTags` in `index.html`: Camera (the big s
 "Plays offline too" shows once `sw.js` says that every file is kept. Only the computer itself works without internet: joining with phones needs it.
 "Support us" (`GIVE` in `index.html`): an empty list hides the button. The QR code is a picture without the account holder's details around it.
 
-## Different networks (6.1.2)
+## Different networks (6.1.3)
 
-- A direct line is always tried first and always wins. If none comes through after about 2.5 seconds, `Detour` in `net.js` carries the same messages over a public MQTT service (three in the list, the quickest to answer is taken), and the direct line takes over if it still comes through.
-- Each link has its own random place and key. They travel with the introduction, so the message service only sees scrambled data.
-- These services are free and public: no promise. A relay of our own (`self.RELAY`, TURN) is better when there is one.
+- A direct line is always tried first and always wins. If none comes through after about 1.5 seconds, `Detour` in `net.js` carries the same messages over public MQTT services, and the direct line takes over if it still comes through. A direct line that breaks is replaced the same way, without leaving the game.
+- **Two roads at once.** Every message goes over the two quickest services; the first copy counts. So one slow or dead service is never seen. A service that goes quiet is asked after 0.8 seconds, and a new line is made next to the old one before that is given up.
+- **Nobody is dropped for a silence.** A player whose phone is quiet counts as away (the computer plays for them) and gets the seat back by itself. Only after a minute is the line given up.
+- **Silence counts, not the line.** The phone and the first screen may each stand on a service the other one can't reach just then, and both lines look fine. So after 1.5 seconds without a word from the other side, every service that ever worked is tried again at once, without waiting for its turn.
+- **Coming in takes one trip.** Coming in, listening and the first word go out together. A service that doesn't like that is asked step by step the next time.
+- **A page that closes says goodbye** with a parcel that lies ready, so the other side knows within a tenth of a second. Without a goodbye (a crash) the phone looks for a new way after about 3.5 seconds, next to the old link. It never ends a link by itself.
+- **After a gap everything is sent once more** (`again`, `say('hole')`), and the picture waits for it, so no phone ever plays on with half of the truth.
+- **Even play** (`mirror.js`): a friend's phone plays what came a little behind. How far is found from the last twenty seconds: long enough for nearly all messages, no longer. When one is late, things go on as they moved for up to 0.16 seconds. The wait changes little by little, so nothing jumps.
+- The phone says so when it is on the long way round, and how long the delay is (`lineSay` in `index.html`).
+- Each link has its own random place and key. They travel with the introduction, so the message services only see scrambled data.
+- These services are free, public and mostly far away: no promise, and never as quick as the same Wi-Fi. A relay of our own (`self.RELAY`, TURN) is better when there is one.
+- Tests: `build/roadsim.js` plays hours of trouble within a minute with the real code and a made-up clock. `build/farround.sh` runs everything about joining and staying in, on the same and on different networks. Before a release it runs three times.

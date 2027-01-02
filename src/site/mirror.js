@@ -1,6 +1,6 @@
 // Phones only: one phone runs the game, and every other phone draws the same game by itself, with its own view.
 // The host sends what changed in the game's state about 30 times a second. Nothing is sent as video, so every picture is sharp and little data is used.
-(globalThis.MV ||= {}).mirror = 1;
+(globalThis.MV ||= {}).mirror = 2;
 const Mirror = (() => {
   // Left out at the top: effects go along only once (they move by themselves), and the rest belongs to each phone
   const SKIP = new Set(['fx', 'txt', 'spots', 'me', 'log', 'back', 'all']);
@@ -39,7 +39,12 @@ const Mirror = (() => {
   /* ---------- the other phones ---------- */
   // make(game, players): a game as it starts, whose values are then set. me: this phone's player, who is called 'kb' here as on any screen that is played on directly.
   function receiver({ make, me, before, sound, mark, catchUp }) {
-    let s = null, objs = new Map(), q = [], cur = null, wasT = 0, wasG = 0, base = null, jit = 0, gap = 33;
+    let s = null, objs = new Map(), q = [], cur = null, wasT = 0, wasG = 0, gap = 33, nr = null, hurt = 0;
+    // How late each message came (the last twenty seconds), and how far behind to play. Late is normal now and then, so the wait is as long as nearly all of them need, less what moving on alone can hide (on).
+    // It changes little by little, so nothing jumps. What comes after a long gap doesn't count: the phone slept, or the line was away
+    const S = [], ON = 160; let lo = 0, L = null, want = 0, count = 0, apart = 0, then = 0, now1 = 1;
+    const plan = () => { const a = [...S].sort((x, y) => x - y), b = S.slice(-300).sort((x, y) => x - y), hi = a[a.length * .99 | 0]; lo = b[0]; want = gap + 3 + Math.min(lo + 280, Math.max(b[b.length * .85 | 0], Math.min(lo + 20, hi), hi - 110)); };
+    const timed = (late, now) => { if (S.length && Math.abs(late - lo) > 700) { apart ||= now; if (now - apart < 1500) return; S.length = 0; L = null; } if (apart && now - apart < 250) return; apart = 0; S.push(late); if (S.length > 600) S.shift(); if (count++ % 15 === 0 || S.length < 15) plan(); };
     const odd = { i: Infinity, '-': -Infinity, n: NaN }, dec = (v, k) => Array.isArray(v) ? typeof v[0] === 'string' ? odd[v[0]] : objs.get(v[0]) ?? null : k === 'pid' && typeof v === 'string' ? v === me ? 'kb' : v === 'kb' ? 'host' : v : v;
     function apply(m) {
       if (m.all) { s = make(m.all, m.np); s.fx = []; s.txt = []; objs = new Map([[m.r, s]]); } if (!s) return;
@@ -50,17 +55,17 @@ const Mirror = (() => {
     }
     return {
       get s() { return s; }, get head() { return cur?.h; },
-      add(text, now) { let m; try { m = JSON.parse(text); } catch { return; } const late = now - m.t; if (m.all) { q = []; cur = null; base = base === null ? late : Math.min(base + 5, late); } else if (!s && !q.length) return; base = Math.min(base + .05, late); jit = Math.max(jit * .985, late - base); q.push(m); },
-      // Plays what came at an even pace, a little behind, so that uneven Wi-Fi doesn't show. Gives how far it is between the last two states (0 to 1).
+      add(text, now) { let m; try { m = JSON.parse(text); } catch { return; } if (m.all) hurt = 0; else if (nr !== null && m.n !== nr + 1) hurt = now; nr = m.n; if (hurt && now - hurt < 1500) return; if (m.all) { q = []; cur = null; if (Math.abs(now - m.t - lo) > 700) { S.length = 0; L = null; } } else if (!s && !q.length) return; timed(now - m.t, now); q.push(m); },
+      // Plays what came at an even pace, a little behind, so that uneven Wi-Fi doesn't show. Gives how far it is between the last two states (0 to 1). More than 1: the next one is late, and things go on as they moved, for a moment.
       play(now) {
         if (!q.length && !cur) return 1; if (!cur) { apply(cur = q.shift()); wasT = cur.t - gap; wasG = s?.t || 0; }
-        const at = now - base - Math.min(260, gap + 3 + jit * 1.05); let k = 0;
+        if (L === null || Math.abs(want - L) > 600) L = want; const dt = Math.min(100, now - then); then = now; L += Math.max(-.05 * dt, Math.min(.15 * dt, want - L)); const at = now - L; let k = 0;
         // far behind, as after a pause: straight to the newest
-        while (q.length && (cur.t <= at || q.length > 12)) { before(s); wasT = cur.t; wasG = s.t; apply(cur = q.shift()); gap += (Math.min(80, Math.max(14, cur.t - wasT)) - gap) * .05; if (++k > 200) break; }
-        return Math.min(1, Math.max(0, (at - wasT) / (cur.t - wasT || 1)));
+        while (q.length && (cur.t <= at || q.length > 24)) { before(s); wasT = cur.t; wasG = s.t; apply(cur = q.shift()); gap += (Math.min(80, Math.max(14, cur.t - wasT)) - gap) * .05; if (++k > 200) break; }
+        return now1 = Math.max(0, Math.min(cur.t + ON, at) - wasT) / (cur.t - wasT || 1);
       },
       // The game's own clock, in between as well
-      clock: u => s.t - Math.max(0, Math.min(.2, s.t - wasG)) * (1 - u), stats: () => ({ jit: Math.round(jit), gap: Math.round(gap), q: q.length, objs: objs.size })
+      clock: u => s.t - Math.max(0, Math.min(.2, s.t - wasG)) * (1 - u), get shown() { return s ? this.clock(now1) : 0; }, stats: () => ({ jit: Math.round((L || 0) - lo), gap: Math.round(gap), q: q.length, objs: objs.size })
     };
   }
   // Long rows of the same number, such as a painted floor: value, how often, value, how often...
