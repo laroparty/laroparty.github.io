@@ -1,6 +1,6 @@
 // Paintball Campus: first-person paintball for 2 to 8. Every phone draws its own player's view (mirror.js), the big screen shows the match from outside.
 // The rules run without any 3D. x and z lie on the ground, a is where somebody looks (0 along +x, growing to the right), pit is up and down. A person is about 4.4 high.
-(globalThis.MV ||= {}).splat = 2;
+(globalThis.MV ||= {}).splat = 3;
 // The edge of a blob of paint: soft lobes, no spikes
 const PAINT = a => .84 + .17 * Math.sin(a * 5 + 1) + .09 * Math.sin(a * 7 + 2) + .07 * Math.cos(a * 2);
 const Splat = K => {
@@ -242,7 +242,7 @@ const Splat = K => {
         // how much paint is left, and how clean you still are
         const u = mob ? 1.3 : 1, aw = MAG * 21 * u, ax = cx - aw / 2, ay = BT - 46 * u; if (v.rt) { bar(c, cx - 130 * u, ay - 12 * u, 260 * u, 26 * u, clamp(1 - (v.rt - s.t) / LOADING, 0, 1), SUN); label(c, 'Reloading', cx, ay - 36 * u, 30 * u); } else for (let i = 0; i < MAG; i++) { c.fillStyle = INK; c.beginPath(); c.arc(ax + (i + .5) * 21 * u, ay, 10 * u, 0, TAU); c.fill(); c.fillStyle = i < v.am ? s.tms[v.tm].c : '#ffffff40'; c.beginPath(); c.arc(ax + (i + .5) * 21 * u, ay, 7 * u, 0, TAU); c.fill(); }
         for (let i = 0; i < HP; i++) shield(c, cx + (i - 1) * 46 * u, ay - 48 * u - (v.rt ? 26 * u : 0), 17 * u, i < v.hp); { const ux = cx + aw / 2 + 52 * u, r = 24 * u; c.save(); c.translate(ux, ay - 2 * u); const dome = () => { c.beginPath(); c.arc(0, 4 * u, r, PI, 0); c.quadraticCurveTo(r * .67, -6 * u, r * .33, 4 * u); c.quadraticCurveTo(0, -6 * u, -r * .33, 4 * u); c.quadraticCurveTo(-r * .67, -6 * u, -r, 4 * u); c.closePath(); }; c.strokeStyle = INK; c.lineWidth = 7 * u; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 20 * u); c.stroke(); dome(); c.stroke(); c.fillStyle = '#4a443b'; c.fill(); c.save(); dome(); c.clip(); c.fillStyle = v.um ? SUN : v.ue > .25 ? '#7fe0a0' : '#ff8a7a'; c.fillRect(-r, 6 * u - 30 * u * v.ue, r * 2, 40 * u); c.restore(); c.restore(); if (v.tb > s.t) label(c, 'Fast pump ' + Math.ceil(v.tb - s.t), cx, ay - 100 * u, 32 * u, SUN); }
-        if (v.cm === 2 && v === me) label(c, 'Look at the big screen and raise both hands', cx, cy + 190, 40 * fs, SUN);
+        if (v.cm === 2 && v === me && !mob) label(c, 'Raise both hands', cx, cy + 190, 40 * fs, SUN); // phones: eye.js
         if (!v.rt && v.am < 4 && !(v.tb > s.t)) label(c, 'Reload', cx, ay - 100 * u, 32 * u, '#ff8a7a');
       }
       if (v === me) mission(c, s, me, L, TP, mob); radar(c, s, v, L + 132 * (mob ? 1.1 : 1), TP + 138 * (mob ? 1.1 : 1), mob ? 128 : 112);

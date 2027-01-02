@@ -141,4 +141,6 @@ Paintball Campus (`splat.js`, controls in `eye.js`). `fps: 1` and `far: 1` in `g
 - Only the big screen (laptop, tablet, TV) ever uses a camera, never a phone. Every place that mentions it says "Big screen only".
 - Off until somebody switches it on, off again back home. The little window shows stick figures in team colours, never the picture itself.
 - Everything the body can do also has a button on the phone.
+- Switching it on opens the guide (`#dcam`, drawn by `guide()` in body.js): how to stand, who plays with their body, and the four moves as moving pictures. A move is ticked once the camera has seen it. Later it is one tap away, before the game and in the pause menu.
+- It remembers the colour of everybody's shirt (24 numbers a person, read in mp/work.js) to tell people apart after they cross or come back. When two shirts look alike it says so and goes by position. Colours are forgotten when the camera goes off.
 - Siopao is the mascot to protect. It has no school, and paint is the worst that happens to it.
